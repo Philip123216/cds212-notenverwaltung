@@ -1,0 +1,26 @@
+# Exported from Render on 2026-12-03T10:49:20Z
+version: "1"
+projects:
+- name: My project
+  environments:
+  - name: Production
+    services:
+    - type: web
+      name: cds212-notenverwaltung
+      runtime: docker
+      repo: https://github.com/Philip123216/cds212-notenverwaltung
+      plan: free
+      envVars:
+      - key: GUNICORN_WORKERS
+        sync: false
+      - key: LOG_LEVEL
+        sync: false
+      - key: APP_VERSION
+        sync: false
+      - key: PORT
+        sync: false
+      region: frankfurt
+      healthCheckPath: /health
+      dockerContext: .
+      dockerfilePath: ./Dockerfile
+      autoDeployTrigger: commit
