@@ -1,12 +1,25 @@
-# ADR 0002 – Getrennte Endpunkte für Liveness und Readiness
+# 0002 – Getrennte Endpunkte für Liveness und Readiness
 
-**Status:** Akzeptiert
+## Status
+
+accepted (2026-11-06)
 
 ## Kontext
-Bei einem vorübergehenden Datenbankausfall kann der Flask-Prozess weiterhin laufen, obwohl die App keine Noten abrufen kann. Ein Neustart der App würde die Datenbankverbindung allein nicht wiederherstellen.
+
+Bei einem Datenbankausfall kann der Flask-Prozess weiterhin antworten, obwohl keine Noten abrufbar sind. Ein gemeinsamer Check mit Datenbankprüfung könnte unnötige Container-Neustarts auslösen. Ein gemeinsamer Check ohne Datenbankprüfung könnte einem Pod weiterhin Anfragen zuweisen, obwohl sein Notenspeicher nicht erreichbar ist.
 
 ## Entscheidung
-Kubernetes verwendet `/health` für die Liveness-Probe und `/ready` für die Readiness-Probe. `/health` prüft, ob die App antwortet. `/ready` prüft zusätzlich, ob der konfigurierte Notenspeicher erreichbar ist.
+
+Wir verwenden `/health` als Liveness-Probe und `/ready` als Readiness-Probe. `/health` prüft, ob die App antwortet. `/ready` prüft zusätzlich den konfigurierten Notenspeicher. Bei PostgreSQL prüft `/ready` damit auch die Datenbankverbindung.
 
 ## Konsequenzen
-Schlägt die Readiness-Probe fehl, nimmt Kubernetes den Pod aus der Verteilung neuer Service-Anfragen. Sobald die Probe wieder erfolgreich ist, erhält der Pod erneut Anfragen. Schlägt die Liveness-Probe wiederholt fehl, startet Kubernetes den betroffenen Container neu.
+
+Positiv:
+
+- Bei einer fehlgeschlagenen Readiness-Probe erhält der Pod keine neuen Anfragen über den Service. Nach der Erholung wird er wieder berücksichtigt.
+- Kubernetes startet den Container neu, wenn die Liveness-Probe wiederholt fehlschlägt. Ein reiner Datenbankausfall löst über diese Probe keinen Neustart aus.
+
+Negativ:
+
+- Zwei Probes müssen separat konfiguriert und getestet werden.
+- Im PostgreSQL-Betrieb erzeugt die Readiness-Probe regelmässige Datenbankabfragen.
