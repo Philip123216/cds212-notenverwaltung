@@ -112,7 +112,7 @@ class PostgresGradeRepository:
 
 def create_repository(config: Config) -> GradeRepository:
     if config.database_url:
-        log.info("Verwende PostgreSQL-Repository: %s", config.database_url)
+        log.info("Verwende PostgreSQL-Repository")
         return PostgresGradeRepository(config.database_url)
     log.warning("Keine DATABASE_URL gesetzt -> verwende In-Memory-Repository")
     return InMemoryGradeRepository()
