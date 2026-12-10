@@ -28,7 +28,7 @@ Das Dashboard ist vollständig als JSON versioniert unter [`monitoring/grafana/d
 | Panel | PromQL-Abfrage | Betriebliche Frage & Normalbereich | Eingriffsschwelle |
 |---|---|---|---|
 | **Request-Rate** | `sum(rate(flask_http_request_total[5m]))` | Wie hoch ist der Traffic (req/s)? Normal: je nach Nutzung $> 0$ req/s | Plötzlicher Abfall auf `0` oder extremer Spike (DoS/Last) |
-| **Fehlerrate 5xx** | `sum(rate(flask_http_request_total{status=~"5.."}[5m])) / sum(rate(flask_http_request_total[5m]))` | Welcher Anteil der Requests scheitert serverseitig? Normal: `0 %` (`4xx` sind Client-Fehler und bewusst ausgeschlossen) | **`> 5 %`** über 5 Minuten |
+| **Fehlerrate 5xx** | `(sum(rate(flask_http_request_total{status=~"5.."}[5m])) or vector(0)) / sum(rate(flask_http_request_total[5m]))` | Welcher Anteil der Requests scheitert serverseitig? Normal: `0 %` (`4xx` sind Client-Fehler und bewusst ausgeschlossen) | **`> 5 %`** über 5 Minuten |
 | **p95-Latenz** | `histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket[5m])))` | Wie schnell sind 95 % der Antworten? Normal: `< 50 ms` | **`> 1.0 s`** über 5 Minuten |
 | **App-Version** | `notenverwaltung_info` | Welche Version ist ausgerollt? Normal: aktive Release-Version (z. B. `1.0.0`) | Abweichung nach Rollout/Rollback prüfen |
 
