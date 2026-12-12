@@ -24,7 +24,7 @@ REST-API zur Erfassung von Studienleistungen, Noten und ECTS-Punkten mit automat
 ## Lokale Installation
 
 ```bash
-git clone git@github.com:Philip123216/cds212-notenverwaltung.git
+git clone https://github.com/Philip123216/cds212-notenverwaltung.git
 cd cds212-notenverwaltung
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
