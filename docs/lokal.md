@@ -83,11 +83,10 @@ Den Cluster nur anlegen, falls `kind get clusters` noch keinen Cluster namens `n
 kind create cluster --name notenverwaltung
 ```
 
-Das Image in den Cluster laden und zuerst den Namespace anlegen.
+Das Image in den Cluster laden und alle Manifeste gemeinsam anwenden. Die Datei `00-namespace.yaml` steht in der Verzeichnisreihenfolge vor ConfigMap, Deployment und Service. So wird der Namespace beim ersten Aufruf zuerst angelegt.
 
 ```bash
 kind load docker-image notenverwaltung:local --name notenverwaltung
-kubectl --context kind-notenverwaltung apply -f k8s/namespace.yaml
 kubectl --context kind-notenverwaltung apply -f k8s/
 kubectl --context kind-notenverwaltung -n notenverwaltung rollout status deployment/notenverwaltung --timeout=120s
 kubectl --context kind-notenverwaltung -n notenverwaltung get pods,svc
@@ -100,3 +99,5 @@ for path in ("/health", "/ready"):
 ```
 
 Zwei Pods sollen `Running` und `1/1` bereit sein. Beide Aufrufe über den Service (80 → 8000) sollen HTTP 200 liefern. Bei `ImagePullBackOff` zuerst Namen, Tag und Image im richtigen Cluster prüfen. Der lokale In-Memory-Speicher ist pro Pod getrennt. Für den gemeinsamen persistenten Datenbestand den Compose-Stack verwenden.
+
+Nach einem neuen Build mit unverändertem Tag das Image erneut mit `kind load docker-image notenverwaltung:local --name notenverwaltung` laden. Bereits laufende Pods verwenden weiterhin ihr bisheriges Image. Zum Austausch `kubectl --context kind-notenverwaltung -n notenverwaltung rollout restart deployment/notenverwaltung` ausführen und den Rollout wie oben prüfen. Dabei gehen die im Arbeitsspeicher der ersetzten Pods gespeicherten Noten verloren.
