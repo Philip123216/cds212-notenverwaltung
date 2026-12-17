@@ -80,3 +80,10 @@ def test_invalid_ects_negative(client):
 def test_empty_course_name_rejected(client):
     res = client.post("/api/grades", json={"course": "   ", "grade": 5.0, "ects": 3})
     assert res.status_code == 400
+
+
+def test_create_grade_rejects_non_object_json(client):
+    response = client.post("/api/grades", json=[1])
+    assert response.status_code == 400
+    assert response.get_json()["error"]
+    assert client.get("/api/grades").get_json() == []
