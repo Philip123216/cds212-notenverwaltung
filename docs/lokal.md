@@ -4,12 +4,30 @@ Alle Befehle im Projektverzeichnis unter Bash ausführen. Docker muss laufen. F�
 
 ## Docker Compose mit PostgreSQL 16
 
-Nur für lokale Tests mit fiktiven Daten auf einem vertrauenswürdigen Rechner. Vor dem ersten Start ein eigenes URL-taugliches DB-Passwort in der ignorierten Datei `.env` setzen. Der folgende Befehl benötigt OpenSSL und erstellt sie nur, wenn sie noch fehlt. Bei einem vorhandenen DB-Volume die ursprünglichen Zugangsdaten beibehalten.
+### Zugangsdaten für beide Compose-Varianten
+
+Im Projektverzeichnis einmal mit Bash und OpenSSL ausführen. Das Skript erzeugt drei unabhängige Zufallswerte in einer lokalen, von Git und Docker ausgeschlossenen Datei. Eine vorhandene Datei bleibt unverändert.
 
 ```bash
-if [ ! -e .env ]; then
-  (umask 077 && password=$(openssl rand -hex 24) && printf 'POSTGRES_PASSWORD=%s\n' "$password" > .env)
-fi
+bash scripts/init-env.sh
+```
+
+| Variable in `.env` | Verwendung |
+|---|---|
+| `POSTGRES_PASSWORD` | App und PostgreSQL im Standard-Stack |
+| `MONITORING_POSTGRES_PASSWORD` | App und PostgreSQL im Monitoring-Stack |
+| `GF_SECURITY_ADMIN_PASSWORD` | Initialpasswort für Grafana |
+
+Für fehlende Werte bei neuen Volumes jeweils `openssl rand -hex 24` verwenden und lokal als `NAME=Wert` ergänzen. Die DB-Passwörter sind Teil der Verbindungs-URL. Daher URL-taugliche Werte verwenden. Bereits exportierte Shell-Variablen haben Vorrang. Keine Passwörter oder aufgelösten Compose-Dateien in Screenshots und Logs teilen.
+
+**Bisherige Installationen** behalten die im jeweiligen Volume gespeicherten Passwörter. Das Skript ändert diese nicht. Vor einem Neustart die passenden Werte in `.env` hinterlegen. Alte Demopasswörter bei Weiterverwendung der Daten im jeweiligen Dienst wechseln und die lokale Datei entsprechend aktualisieren. Volumes nicht löschen. Für einen getrennten Test mit neuen Passwörtern bei allen Standard-Aufrufen `docker compose -p grades-test` und beim Monitoring `docker compose -p grades-monitor-test` verwenden. Dafür zuerst Portkonflikte mit laufenden Stacks ausschliessen.
+
+### Standard-Stack starten
+
+Nur fiktive Daten verwenden. Die Web-App ist am Host über die Loopback-Adresse erreichbar. Die Konfigurationsprüfung gibt keine aufgelösten Werte aus.
+
+```bash
+docker compose config --quiet
 docker compose up -d --build
 docker compose ps
 curl --retry 10 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8000/ready
