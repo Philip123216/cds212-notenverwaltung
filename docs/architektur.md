@@ -40,3 +40,8 @@ flowchart TD
 Die Flask-API verwaltet die Noten unter `/api/grades` und berechnet den gewichteten Durchschnitt unter `/api/grades/gpa`. Mit gesetzter `DATABASE_URL` speichert sie die Daten in PostgreSQL. Ohne diese Variable verwendet sie einen In-Memory-Speicher, dessen Inhalt beim Neustart verloren geht.
 
 Für den Betrieb stellt die API `/health` und `/ready` bereit. `/health` prüft, ob die Anwendung läuft. `/ready` prüft zusätzlich, ob der konfigurierte Notenspeicher erreichbar ist. Prometheus erfasst die Anwendungsmetriken über `/metrics`. Grafana zeigt daraus unter anderem die Request-Rate und die p95-Latenz an.
+
+## Zugehörige Entscheidungen
+
+- [ADR 0001](adr/0001-postgresql.md) begründet PostgreSQL für den persistenten Betrieb. Im gezeigten Compose-Stack teilen sich die Worker diese Datenbank. Die kind-Pods verwenden dagegen je einen eigenen, flüchtigen Speicher.
+- [ADR 0002](adr/0002-liveness-readiness.md) erklärt, warum ein Ausfall des Speichers die Readiness beeinflusst und die Liveness davon unabhängig bleibt.
