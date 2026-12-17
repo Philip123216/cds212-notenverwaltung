@@ -19,7 +19,7 @@ for i in {1..30}; do
 done
 ```
 
-Nach mindestens zwei Scrape-Intervallen in [Prometheus](http://localhost:9090/targets) den Job `notenverwaltung` prüfen. In [Grafana](http://localhost:3000/d/notenverwaltung-overview/) mit dem lokalen Admin-Konto anmelden. Der Benutzer ist `admin`, das Initialpasswort steht unter `GF_SECURITY_ADMIN_PASSWORD` in der lokalen `.env`. Bei einem bestehenden Volume gilt das dort bereits gesetzte Passwort. Die letzten fünf Minuten anzeigen. Die Request-Rate sollte sich ändern, die Fehlerrate darf bei 0 % bleiben. Bei ausbleibendem Verkehr ist der Quotient nicht definiert. Die Version lässt sich zusätzlich über `/health` prüfen.
+Nach mindestens zwei Scrape-Intervallen in [Prometheus](http://localhost:9090/targets) den Job `notenverwaltung` prüfen. In [Grafana](http://localhost:3000/d/notenverwaltung-overview/) mit dem lokalen Admin-Konto anmelden. Der Benutzer ist `admin`, das Initialpasswort steht unter `GF_SECURITY_ADMIN_PASSWORD` in der lokalen `.env`. Bei einem bestehenden Volume gilt das dort bereits gesetzte Passwort. Die letzten fünf Minuten anzeigen. Die Request-Rate sollte sich ändern, die Fehlerrate darf bei 0 % bleiben. Bei ausbleibendem Verkehr ist der Quotient nicht definiert. Das Versionspanel zeigt das Label `version` der aktuellen Messung als Namen an. Zum Vergleich die Version von `/health` abrufen.
 
 [Prometheus zeigt die Alarmzustände](http://localhost:9090/alerts). Ein externer Versand ist nicht eingerichtet. Mit `docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml stop` die Dienste stoppen.
 
@@ -49,7 +49,7 @@ Das Dashboard ist vollständig als JSON versioniert unter [`monitoring/grafana/d
 | **Request-Rate** | `sum(rate(flask_http_request_total[5m]))` | Wie hoch ist der Traffic (req/s)? Normal: je nach Nutzung $> 0$ req/s | Plötzlicher Abfall auf `0` oder extremer Spike (DoS/Last) |
 | **Fehlerrate 5xx** | `(sum(rate(flask_http_request_total{status=~"5.."}[5m])) or vector(0)) / sum(rate(flask_http_request_total[5m]))` | Welcher Anteil der Requests scheitert serverseitig? Normal: `0 %` (`4xx` sind Client-Fehler und bewusst ausgeschlossen) | **`> 5 %`** über 5 Minuten |
 | **p95-Latenz** | `histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket[5m])))` | Wie schnell sind 95 % der Antworten? Normal: `< 50 ms` | **`> 1.0 s`** über 5 Minuten |
-| **App-Version** | `notenverwaltung_info` | Welche Version ist ausgerollt? Normal: aktive Release-Version (z. B. `1.0.0`) | Abweichung nach Rollout/Rollback prüfen |
+| **App-Version** | `notenverwaltung_info{job="notenverwaltung"}` | Welche Version ist ausgerollt? Normal: aktive Release-Version (z. B. `1.0.0`) | Abweichung nach Rollout/Rollback prüfen |
 
 ---
 
