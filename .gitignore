@@ -21,6 +21,10 @@ build/
 
 # Lokale Konfiguration mit Secrets (NIEMALS committen!)
 .env
+.env.*
 *.tfstate
 *.tfstate.*
 .terraform/
+*.tfvars
+*.tfvars.json
+*.tfplan

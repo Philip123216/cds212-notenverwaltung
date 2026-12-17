@@ -6,11 +6,12 @@ Dieses Dokument beschreibt die Überwachung (Metriken, Dashboards, SLOs, Alarmie
 
 ## Lokaler Start
 
-Den normalen Compose-Stack und den Flask-Entwicklungsserver vorher stoppen. Docker Compose v2 benötigt freie Ports 8000, 9090 und 3000. Diese Demo verwendet feste lokale Zugangsdaten und veröffentlicht Ports auf dem Host. Nur in einer isolierten Testumgebung mit fiktiven Daten verwenden.
+Den normalen Compose-Stack und den Flask-Entwicklungsserver vorher stoppen. Docker Compose v2 benötigt freie Ports 8000, 9090 und 3000. Die Ports sind an 127.0.0.1 gebunden. Nur fiktive Daten verwenden. Zuerst die [lokalen Zugangsdaten einrichten](docs/lokal.md). Bei bestehenden Volumes vor dem Start die dort beschriebenen Hinweise beachten.
 
 ```bash
-docker compose -f monitoring/docker-compose.monitoring.yml up -d --build
-docker compose -f monitoring/docker-compose.monitoring.yml ps
+docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml config --quiet
+docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml up -d --build
+docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml ps
 curl --retry 10 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8000/ready
 for i in {1..30}; do
   curl -fsS http://127.0.0.1:8000/health >/dev/null
@@ -18,9 +19,9 @@ for i in {1..30}; do
 done
 ```
 
-Nach mindestens zwei Scrape-Intervallen in [Prometheus](http://localhost:9090/targets) den Job `notenverwaltung` prüfen. In [Grafana](http://localhost:3000/d/notenverwaltung-overview/) mit dem lokalen Admin-Konto anmelden. Die initialen Werte stehen in der [Compose-Konfiguration](monitoring/docker-compose.monitoring.yml). Bei einem bestehenden Volume gilt das dort bereits gesetzte Passwort. Die letzten fünf Minuten anzeigen. Die Request-Rate sollte sich ändern, die Fehlerrate darf bei 0 % bleiben. Bei ausbleibendem Verkehr ist der Quotient nicht definiert. Die Version lässt sich zusätzlich über `/health` prüfen.
+Nach mindestens zwei Scrape-Intervallen in [Prometheus](http://localhost:9090/targets) den Job `notenverwaltung` prüfen. In [Grafana](http://localhost:3000/d/notenverwaltung-overview/) mit dem lokalen Admin-Konto anmelden. Der Benutzer ist `admin`, das Initialpasswort steht unter `GF_SECURITY_ADMIN_PASSWORD` in der lokalen `.env`. Bei einem bestehenden Volume gilt das dort bereits gesetzte Passwort. Die letzten fünf Minuten anzeigen. Die Request-Rate sollte sich ändern, die Fehlerrate darf bei 0 % bleiben. Bei ausbleibendem Verkehr ist der Quotient nicht definiert. Die Version lässt sich zusätzlich über `/health` prüfen.
 
-[Prometheus zeigt die Alarmzustände](http://localhost:9090/alerts). Ein externer Versand ist nicht eingerichtet. Mit `docker compose -f monitoring/docker-compose.monitoring.yml stop` die Dienste stoppen.
+[Prometheus zeigt die Alarmzustände](http://localhost:9090/alerts). Ein externer Versand ist nicht eingerichtet. Mit `docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml stop` die Dienste stoppen.
 
 ## 1. Was wird erhoben? (Metriken & Prometheus)
 
@@ -82,4 +83,4 @@ Nach dem **Shift-Left-Prinzip** wird das gebaute Docker-Image bei jedem Pull Req
 - **Konfigurierter Schwellwert:** `severity: CRITICAL,HIGH`
 - **Gate-Verhalten:** `exit-code: "1"` (Bricht den CI-Build hart ab, sobald behebbare hohe oder kritische Schwachstellen gefunden werden).
 - **Umgang mit `not fixed`-Funden:** Durch `ignore-unfixed: true` blockiert die Pipeline nicht an Lücken, für die vom Hersteller noch kein Patch existiert. Zur Prüfung dieser Funde ist ein separater Scan ohne den Filter nötig. Der grüne CI-Lauf belegt nur die gewählte Schwelle.
-- **Secret-Hygiene:** Reale Zugangsdaten ausschliesslich in der Laufzeitumgebung oder GitHub Secrets hinterlegen. Die lokalen Demo-Werte in Compose dürfen nicht für öffentlich zugängliche Dienste verwendet werden.
+- **Secret-Hygiene:** Reale Zugangsdaten ausschliesslich in der Laufzeitumgebung oder GitHub Secrets hinterlegen. Beide Compose-Varianten verlangen lokale Passwörter ohne Vorgabewerte. Historische Demo-Werte aus früheren Commits nicht wiederverwenden.
