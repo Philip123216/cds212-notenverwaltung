@@ -20,7 +20,8 @@ Bevor das Deployment durchgeführt werden kann, müssen folgende Konten und Tool
 git --version      # erwartet: git version 2.x
 docker --version   # erwartet: Docker version 24.x oder höher
 curl --version     # erwartet: curl 7.x oder 8.x
-python3 --version  # erwartet: Python 3.12.x
+python3 --version  # erwartet: Python 3.12.x mit venv
+make --version
 ```
 
 ---
@@ -31,7 +32,7 @@ Zur lokalen Ausführung und für Integrationstests:
 
 ```bash
 # 1. Repository klonen & wechseln
-git clone git@github.com:Philip123216/cds212-notenverwaltung.git
+git clone https://github.com/Philip123216/cds212-notenverwaltung.git
 cd cds212-notenverwaltung
 
 # 2. Virtuelle Umgebung einrichten
@@ -44,9 +45,9 @@ make test
 make lint
 
 # 4. Lokal starten (Port 8000)
-make run
+DEBUG_METRICS=1 make run
 ```
-**Lokale Verifikation:**
+**Lokale Verifikation im zweiten Terminal**
 ```bash
 curl http://127.0.0.1:8000/health
 # Erwartete Ausgabe: {"status":"ok","version":"0.0.0-dev"}
@@ -56,11 +57,11 @@ curl http://127.0.0.1:8000/health
 
 ## C. Konfigurationsvariablen (12-Factor III)
 
-Alle Konfigurationen werden ausschliesslich über Umgebungsvariablen gesteuert:
+Die folgenden Werte gelten für die Anwendung und den Render-Dienst.
 
 | Variable | Standardwert | Geheim? | Beschreibung / Wirkung |
 |---|---|---|---|
-| `PORT` | `10000` (Render) | Nein | Port, an den Render Anfragen leitet. **Muss auf `8000` gesetzt werden!** |
+| `PORT` | `10000` (Render) | Nein | Auf `8000` setzen, passend zum festen Gunicorn-Bind im Dockerfile. Eine Änderung von `PORT` ändert den Startbefehl nicht. |
 | `APP_VERSION` | `0.0.0-dev` | Nein | Versionsnummer, erscheint in `/health` und `/metrics` |
 | `LOG_LEVEL` | `INFO` | Nein | Schwellwert für Logging (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
 | `GUNICORN_WORKERS` | `1` | Nein | Anzahl Worker-Prozesse (im In-Memory-Betrieb zwingend `1`) |
@@ -72,11 +73,17 @@ Alle Konfigurationen werden ausschliesslich über Umgebungsvariablen gesteuert:
 
 ## D. Deployment-Schritte auf Render
 
+Für den bestehenden Dienst genügt ein Merge auf `main`. Unter **Deploys** den automatischen Start und die Commit-ID prüfen. [render.yaml](render.yaml) ist ein Export der Konfiguration. Werte mit `sync: false` im Dashboard eintragen. Ein Commit der Exportdatei allein stellt keine Synchronisierung mit dem Dienst sicher.
+
+### Einmalige Einrichtung einer eigenen Instanz
+
+Bei einem eigenen Fork das eigene Repository verbinden, einen freien Dienstnamen wählen und die zugewiesene URL in Abschnitt E einsetzen.
+
 1. Auf [dashboard.render.com](https://dashboard.render.com) einloggen.
 2. Oben rechts auf **New +** $\to$ **Web Service** klicken.
-3. Repository `Philip123216/cds212-notenverwaltung` verbinden.
+3. Das eigene GitHub-Repository verbinden.
 4. Folgende Einstellungen wählen:
-   - **Name:** `cds212-notenverwaltung`
+   - **Name:** einen freien Namen wählen (bestehende Demo `cds212-notenverwaltung`)
    - **Region:** `Frankfurt (EU Central)`
    - **Branch:** `main`
    - **Root Directory:** *(leer lassen)*
@@ -89,55 +96,53 @@ Alle Konfigurationen werden ausschliesslich über Umgebungsvariablen gesteuert:
    - `GUNICORN_WORKERS` = `1`
 6. Unter **Advanced**:
    - **Health Check Path:** `/health`
-   - **Auto-Deploy:** `Yes`
+   - **Auto-Deploy:** bei Commit auf `main` (gemäss Export)
 7. Auf **Deploy Web Service** klicken.
 
 ---
 
 ## E. Verifikation nach dem Deployment
 
-Nachdem Render `Deploy succeeded | Live` meldet, wird die Funktion live geprüft:
+In **Deploys** die Live-Commit-ID mit dem erwarteten Commit auf `main` vergleichen. In **Logs** den Gunicorn-Start auf Port 8000 kontrollieren. Beim ersten Aufruf nach einer Pause Zeit für den Kaltstart einplanen.
 
-### 1. Liveness-Probe abfragen
 ```bash
-curl -i https://cds212-notenverwaltung.onrender.com/health
-```
-**Erwartete Ausgabe:**
-```text
-HTTP/2 200
-content-type: application/json
-{"status":"ok","version":"1.0.0"}
+BASE_URL=https://cds212-notenverwaltung.onrender.com
+curl -i --max-time 90 "$BASE_URL/health"
+curl -i --max-time 90 "$BASE_URL/ready"
+curl -fsS --max-time 90 "$BASE_URL/metrics" | grep notenverwaltung_info
 ```
 
-### 2. Noten-API testen (End-to-End)
+Erwartet werden HTTP 200 mit `status=ok` und `status=ready` sowie eine Versionsmetrik. Die konfigurierte Versionsnummer kann bei mehreren Deployments gleich sein. Schreibtests nur lokal mit fiktiven Daten ausführen.
+
+## F. Rollback
+
+### Kurzfristig über das Render-Dashboard
+
+1. Aktive Commit-ID, Fehlerbild und letzte funktionierende Version festhalten. Beim Neustart gehen In-Memory-Daten verloren. Konfiguration des Ziels prüfen.
+2. Unter **Deploys** in der Zeile eines verfügbaren, stabilen Deployments **Rollback** wählen und mit **Rollback to this deploy** bestätigen. Fehlt ein geeignetes Artefakt, den Git-Weg verwenden.
+3. Nach **Live** die Ziel-ID und alle Prüfungen aus Abschnitt E kontrollieren. Bei Problemen die Logs prüfen und den Dienst auf die letzte bekannte funktionierende Version bringen.
+4. Ein [Dashboard-Rollback](https://render.com/docs/rollbacks) schaltet Auto-Deploy aus. Den Fehler auf `main` per PR beheben. Bei einem geplanten Test ohne Codefehler direkt zum aktuellen Stand zurückkehren.
+5. Über **Manual Deploy → Deploy latest commit** den geprüften Stand von `main` ausrollen. Abschnitt E wiederholen und unter **Settings** Auto-Deploy wieder aktivieren. Beim nächsten Merge den automatischen Start bestätigen.
+
+### Dauerhafte Korrektur über Git
+
+Von einem sauberen Arbeitsverzeichnis ausgehen. Zuerst den fehlerhaften Commit und dessen Eltern prüfen.
+
 ```bash
-# Note anlegen
-curl -X POST https://cds212-notenverwaltung.onrender.com/api/grades \
-  -H "Content-Type: application/json" \
-  -d '{"course":"DevOps-Live","grade":5.5,"ects":4}'
-
-# Notenschnitt abrufen
-curl https://cds212-notenverwaltung.onrender.com/api/grades/gpa
+git switch main
+git pull --ff-only
+git log --oneline --parents -10
+git switch -c fix/revert-deployment
 ```
 
----
+Bei einem Einzelcommit `git revert <SHA>` verwenden. Bei einem Merge-Commit nur dann `git revert -m 1 <SHA>` verwenden, wenn der erste Elternteil den vorherigen Stand von `main` bezeichnet. Den Platzhalter ersetzen und genau eine Variante ausführen. Bei ungeklärten Konflikten mit `git revert --abort` abbrechen.
 
-## F. Rollback-Anleitung
+```bash
+git diff main...HEAD
+git push -u origin fix/revert-deployment
+```
 
-Sollte ein fehlerhafter Deploy in Produktion gelangen:
-
-1. **Schnelles Rollback über Render Dashboard:**
-   - Navigiere zu *Render Dashboard* $\to$ *cds212-notenverwaltung* $\to$ **Deploys**.
-   - Wähle den letzten stabilen Deploy aus der Liste aus.
-   - Klicke rechts oben auf das Dreipunkt-Menü $\to$ **Rollback to this deploy**.
-   - Render startet sofort das vorherige Container-Image neu.
-2. **Rollback über Git (Dauerhafter Fix):**
-   - Im lokalen Repository:
-     ```bash
-     git revert <fehlerhafter-commit-hash>
-     git push origin main
-     ```
-   - Render erkennt den Push auf `main` und rollt automatisch die Vorversion aus.
+Pull Request nach `main` eröffnen, Rücknahme begründen, Diff und CI prüfen und nach grünen Checks mergen. Ist Auto-Deploy deaktiviert, Schritt 5 oben ausführen. Sonst den automatischen Deploy nach Abschnitt E prüfen.
 
 > **Grenzen des Rollbacks:** Ein Rollback stellt den Codezustand wieder her. Datenbankmigrationen oder bereits in eine Datenbank geschriebene Daten werden dadurch nicht automatisch zurückgerollt.
 
@@ -148,7 +153,8 @@ Sollte ein fehlerhafter Deploy in Produktion gelangen:
 | Symptom | Ursache | Lösung |
 |---|---|---|
 | **Deploy hängt / „No open ports detected“** | Port-Mismatch. Render leitet an Port 10000, der Container lauscht auf 8000. | In Render unter *Environment Variables* `PORT=8000` setzen. |
-| **Deploy scheitert endlos mit „unhealthy“** | Health Check Path fälschlicherweise auf `/ready` statt `/health` gesetzt. | Unter *Settings* $\to$ *Health Check Path* auf `/health` ändern (Liveness prüft keine DB). |
+| **Deploy bleibt unhealthy** | Prozess startet nicht oder falscher Prüfpfad. | Gunicorn-Logs, Port und Health Check Path `/health` kontrollieren. Abschnitt E wiederholen. |
+| **/health 200, /ready 503** | Speicher momentan nicht verfügbar. | Logs und DB-Status prüfen. Bei PostgreSQL Erreichbarkeit und Konfiguration von `DATABASE_URL` kontrollieren, ohne den Wert auszugeben. Nach Behebung erneut `/ready` bis HTTP 200 prüfen. Bei einer fehlerhaften Änderung Abschnitt F verwenden. |
 | **Erster Aufruf dauert 30–60 Sekunden** | Free-Tier **Cold Start**. Render legt inaktive Instanzen nach 15 Min. schlafen. | Kein Fehler! Geduld beim ersten Request; folgende Requests sind sofort da. |
 | **Geleaktes Secret im Git-Repo** | Eine `.env`-Datei wurde versehentlich committet und gepusht. | **Sofortiges Rotieren:** In der Datenbank/Cloud neues Passwort setzen! `git rm` reicht nicht. |
 
@@ -158,4 +164,3 @@ Sollte ein fehlerhafter Deploy in Produktion gelangen:
 
 - **Service Owner:** Philip Solinger (`@Philip123216`)
 - **Eskalation:** Bei Störungen $> 30$ Minuten: Issue im GitHub-Repository eröffnen oder Benachrichtigung via Hochschul-Mail.
-```

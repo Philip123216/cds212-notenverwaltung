@@ -4,20 +4,38 @@ Dieses Dokument beschreibt die Überwachung (Metriken, Dashboards, SLOs, Alarmie
 
 ---
 
+## Lokaler Start
+
+Den normalen Compose-Stack und den Flask-Entwicklungsserver vorher stoppen. Docker Compose v2 benötigt freie Ports 8000, 9090 und 3000. Diese Demo verwendet feste lokale Zugangsdaten und veröffentlicht Ports auf dem Host. Nur in einer isolierten Testumgebung mit fiktiven Daten verwenden.
+
+```bash
+docker compose -f monitoring/docker-compose.monitoring.yml up -d --build
+docker compose -f monitoring/docker-compose.monitoring.yml ps
+curl --retry 10 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8000/ready
+for i in {1..30}; do
+  curl -fsS http://127.0.0.1:8000/health >/dev/null
+  sleep 2
+done
+```
+
+Nach mindestens zwei Scrape-Intervallen in [Prometheus](http://localhost:9090/targets) den Job `notenverwaltung` prüfen. In [Grafana](http://localhost:3000/d/notenverwaltung-overview/) mit dem lokalen Admin-Konto anmelden. Die initialen Werte stehen in der [Compose-Konfiguration](monitoring/docker-compose.monitoring.yml). Bei einem bestehenden Volume gilt das dort bereits gesetzte Passwort. Die letzten fünf Minuten anzeigen. Die Request-Rate sollte sich ändern, die Fehlerrate darf bei 0 % bleiben. Bei ausbleibendem Verkehr ist der Quotient nicht definiert. Die Version lässt sich zusätzlich über `/health` prüfen.
+
+[Prometheus zeigt die Alarmzustände](http://localhost:9090/alerts). Ein externer Versand ist nicht eingerichtet. Mit `docker compose -f monitoring/docker-compose.monitoring.yml stop` die Dienste stoppen.
+
 ## 1. Was wird erhoben? (Metriken & Prometheus)
 
 Die Anwendung exponiert unter `/metrics` Metriken im Prometheus-Format (via `prometheus-flask-exporter`). Prometheus arbeitet nach dem **Pull-Modell** und scrapt die Anwendung alle 15 Sekunden.
 
 | Metrik | Typ | Bedeutung |
 |---|---|---|
-| `flask_http_request_total` | Counter | Anzahl aller HTTP-Anfragen nach Methode, Pfad und Statuscode |
-| `flask_http_request_duration_seconds` | Histogram | Verteilung der Antwortzeiten in Buckets (`le`) |
+| `flask_http_request_total` | Counter | Anzahl aller HTTP-Anfragen nach Methode und Statuscode |
+| `flask_http_request_duration_seconds` | Histogram | Antwortzeiten nach Pfad, Methode und Statuscode in Buckets (`le`) |
 | `notenverwaltung_info` | Gauge | Aktuelle App-Version (`version`-Label) |
 
 - **Scrape-Ziel:** `web:8000/metrics` (Konfiguration: [`monitoring/prometheus/prometheus.yml`](monitoring/prometheus/prometheus.yml))
 - **Kontrolle:** Unter `http://localhost:9090/targets` muss der Job `notenverwaltung` auf **UP** stehen.
 
-> **Datenschutz & Kardinalität (DSG/DSGVO):** Noten, Kursnamen oder Benutzerdaten werden **niemals** als Prometheus-Labels oder im Klartext in Logs erfasst. Das schützt sensible Studierendendaten und verhindert eine Kardinalitätsexplosion im Zeitreihenspeicher.
+> **Datenschutz und Kardinalität** Die Anwendung setzt weder Kursnamen noch Noten als eigene Labels. Das Histogramm enthält konkrete Anfragepfade. IDs können viele Zeitreihen erzeugen. Keine personenbezogenen Angaben in URLs oder Testdaten verwenden. Bei wachsendem Verkehr nach Routenmuster gruppieren.
 
 ---
 
@@ -36,14 +54,12 @@ Das Dashboard ist vollständig als JSON versioniert unter [`monitoring/grafana/d
 
 ## 3. Service Level Objectives (SLOs) & Error Budget
 
-Ein Ziel von 100 % Verfügbarkeit lässt keinen Raum für Wartungen und Deployments. Für die Notenverwaltung gelten folgende SLOs über ein Zeitfenster von **30 Tagen** ($43\,200$ Minuten):
+Die Zielwerte gelten für 30 Tage. Der lokale Stack sammelt nur während des Betriebs Daten und konfiguriert keine 30-tägige Aufbewahrung. Den Zeitraum erst mit ausreichend langer, durchgehender Aufzeichnung bewerten.
 
-1. **Verfügbarkeit / Erfolgsrate (SLI: Anteil nicht-5xx-Antworten):**
-   - **SLO:** $99{,}9\,\%$ aller Anfragen über 30 Tage sind erfolgreich (kein 5xx-Fehler).
-   - **Error Budget:** $0{,}1\,\% \times 43\,200\text{ min} = \mathbf{43{,}2\text{ Minuten}}$ erlaubte Ausfall-/Fehlerzeit pro Monat.
-2. **Latenz (SLI: Dauer der API-Antworten laut Histogramm):**
-   - **SLO:** $95\,\%$ aller Anfragen über 30 Tage werden in unter $\mathbf{300\text{ ms}}$ beantwortet.
-   - **Error Budget:** $5\,\%$ der Anfragen dürfen die 300-ms-Marke überschreiten.
+- **HTTP-Erfolgsrate** Mindestens 99,9 % der erfassten Antworten haben keinen 5xx-Status. Bei 10 000 Antworten sind höchstens 10 Serverfehler zulässig. Ein Ausfall ohne Antworten ist separat über `up` zu prüfen. Ein fehlgeschlagener Scrape kann auch an der Verbindung liegen.
+- **Latenz** Mindestens 95 % der gemessenen Anfragen dauern unter 300 ms. Das Histogramm hat Grenzen bei 250 und 500 ms. Der Anteil bis 250 ms liefert eine konservative Untergrenze. Für eine direkte Auswertung bis einschliesslich 300 ms wäre ein zusätzlicher Bucket nötig.
+
+Die kurzfristigen Alarmgrenzen in Abschnitt 4 dienen der Störungserkennung. Der Anteil der Fehler beschreibt keine erlaubte Ausfallzeit in Minuten.
 
 ---
 
@@ -65,5 +81,5 @@ Nach dem **Shift-Left-Prinzip** wird das gebaute Docker-Image bei jedem Pull Req
 
 - **Konfigurierter Schwellwert:** `severity: CRITICAL,HIGH`
 - **Gate-Verhalten:** `exit-code: "1"` (Bricht den CI-Build hart ab, sobald behebbare hohe oder kritische Schwachstellen gefunden werden).
-- **Umgang mit `not fixed`-Funden:** Durch `ignore-unfixed: true` blockiert die Pipeline nicht an Lücken, für die vom Hersteller noch kein Patch existiert. Solche Funde werden bewusst geprüft, ggf. befristet in `.trivyignore` dokumentiert und über regelmässige Basis-Image-Updates (`python:3.12-slim`) behoben.
-- **Secret-Hygiene:** Secrets (`DATABASE_URL`, Passwörter) liegen nie im Code oder Image, sondern ausschliesslich als Umgebungsvariablen bzw. GitHub Secrets.
+- **Umgang mit `not fixed`-Funden:** Durch `ignore-unfixed: true` blockiert die Pipeline nicht an Lücken, für die vom Hersteller noch kein Patch existiert. Zur Prüfung dieser Funde ist ein separater Scan ohne den Filter nötig. Der grüne CI-Lauf belegt nur die gewählte Schwelle.
+- **Secret-Hygiene:** Reale Zugangsdaten ausschliesslich in der Laufzeitumgebung oder GitHub Secrets hinterlegen. Die lokalen Demo-Werte in Compose dürfen nicht für öffentlich zugängliche Dienste verwendet werden.
