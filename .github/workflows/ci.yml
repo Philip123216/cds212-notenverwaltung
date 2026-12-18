@@ -51,7 +51,32 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Run test suite with coverage gate
-        run: pytest --cov=app --cov-report=xml --cov-report=term-missing
+        run: |
+          set -euo pipefail
+          db="grades-ci-$(openssl rand -hex 8)"
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          docker run -d --name "$db" --publish 127.0.0.1::5432 \
+            -e POSTGRES_PASSWORD -e POSTGRES_USER=grades -e POSTGRES_DB=grades_test \
+            postgres:16-alpine
+          trap 'docker rm -fv "$db" >/dev/null' EXIT
+          ready=false
+          for i in $(seq 1 60); do
+            if docker exec "$db" pg_isready -h 127.0.0.1 -U grades -d grades_test; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            echo "PostgreSQL test database not ready"
+            exit 1
+          fi
+          binding=$(docker port "$db" 5432/tcp)
+          port=${binding##*:}
+          [[ "$port" =~ ^[0-9]+$ ]]
+          export CDS212_TEST_DATABASE_URL="postgresql://grades:$POSTGRES_PASSWORD@127.0.0.1:$port/grades_test"
+          pytest --cov=app --cov-report=xml --cov-report=term-missing
 
       - name: Upload coverage report
         if: matrix.python-version == '3.12'

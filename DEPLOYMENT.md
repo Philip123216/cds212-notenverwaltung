@@ -45,7 +45,7 @@ make test
 make lint
 
 # 4. Lokal starten (Port 8000)
-DEBUG_METRICS=1 make run
+DATABASE_URL= DEBUG_METRICS=1 make run
 ```
 **Lokale Verifikation im zweiten Terminal**
 ```bash
@@ -73,7 +73,7 @@ Die folgenden Werte gelten für die Anwendung und den Render-Dienst.
 
 ## D. Deployment-Schritte auf Render
 
-Für den bestehenden Dienst genügt ein Merge auf `main`. Unter **Deploys** den automatischen Start und die Commit-ID prüfen. [render.yaml](render.yaml) ist ein Export der Konfiguration. Werte mit `sync: false` im Dashboard eintragen. Ein Commit der Exportdatei allein stellt keine Synchronisierung mit dem Dienst sicher.
+Die vier erforderlichen GitHub-Checks müssen vor dem Merge bestehen. **Auto-Deploy → On Commit** startet bei einem Merge auf `main`. Der separate CI-Lauf auf `main` kann dabei noch laufen. Unter **Deploys** den automatischen Start und die Commit-ID prüfen. [render.yaml](render.yaml) ist ein Export der Konfiguration. Werte mit `sync: false` im Dashboard eintragen. Ein Commit der Exportdatei allein stellt keine Synchronisierung mit dem Dienst sicher.
 
 ### Einmalige Einrichtung einer eigenen Instanz
 
@@ -116,6 +116,8 @@ Erwartet werden HTTP 200 mit `status=ok` und `status=ready` sowie eine Versionsm
 
 ## F. Rollback
 
+Der [protokollierte Test](docs/abnahme.md#render-rollback) zeigt den Wechsel zwischen zwei Commits mit derselben App-Version.
+
 ### Kurzfristig über das Render-Dashboard
 
 1. Aktive Commit-ID, Fehlerbild und letzte funktionierende Version festhalten. Beim Neustart gehen In-Memory-Daten verloren. Konfiguration des Ziels prüfen.
@@ -152,10 +154,10 @@ Pull Request nach `main` eröffnen, Rücknahme begründen, Diff und CI prüfen u
 
 | Symptom | Ursache | Lösung |
 |---|---|---|
-| **Deploy hängt / „No open ports detected“** | Port-Mismatch. Render leitet an Port 10000, der Container lauscht auf 8000. | In Render unter *Environment Variables* `PORT=8000` setzen. |
+| **Deploy hängt / „No open ports detected“** | Der Prozess startet nicht oder lauscht auf einem unerwarteten Port. | In den Logs den Start von Gunicorn auf `0.0.0.0:8000` prüfen. Einen abweichenden Startbefehl korrigieren und `PORT=8000` setzen. |
 | **Deploy bleibt unhealthy** | Prozess startet nicht oder falscher Prüfpfad. | Gunicorn-Logs, Port und Health Check Path `/health` kontrollieren. Abschnitt E wiederholen. |
 | **/health 200, /ready 503** | Speicher momentan nicht verfügbar. | Logs und DB-Status prüfen. Bei PostgreSQL Erreichbarkeit und Konfiguration von `DATABASE_URL` kontrollieren, ohne den Wert auszugeben. Nach Behebung erneut `/ready` bis HTTP 200 prüfen. Bei einer fehlerhaften Änderung Abschnitt F verwenden. |
-| **Erster Aufruf dauert 30–60 Sekunden** | Free-Tier **Cold Start**. Render legt inaktive Instanzen nach 15 Min. schlafen. | Kein Fehler! Geduld beim ersten Request; folgende Requests sind sofort da. |
+| **Erster Aufruf dauert 30–60 Sekunden** | Free-Tier **Cold Start**. Render legt inaktive Instanzen nach 15 Min. schlafen. | Mit dem Timeout aus Abschnitt E erneut prüfen. Bei wiederholtem Timeout die Logs prüfen. |
 | **Geleaktes Secret im Git-Repo** | Eine `.env`-Datei wurde versehentlich committet und gepusht. | **Sofortiges Rotieren:** In der Datenbank/Cloud neues Passwort setzen! `git rm` reicht nicht. |
 
 ---

@@ -18,7 +18,7 @@ cd cds212-notenverwaltung
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-DEBUG_METRICS=1 make run
+DATABASE_URL= DEBUG_METRICS=1 make run
 ```
 
 In einem zweiten Terminal prüfen. Die ersten beiden Aufrufe liefern HTTP 200 mit `ok` und `ready`. Der dritte zeigt die Versionsmetrik.
@@ -29,7 +29,7 @@ curl -i http://127.0.0.1:8000/ready
 curl -fsS http://127.0.0.1:8000/metrics | grep notenverwaltung_info
 ```
 
-`DEBUG_METRICS=1` aktiviert die Metriken beim automatischen Neuladen im Flask-Entwicklungsserver. Mit Strg+C stoppen. In der aktivierten Umgebung prüfen `make lint` und `make cov` den Stil und die Testabdeckung (mindestens 80 %).
+Die leere `DATABASE_URL` gilt nur für diesen Start und verhindert den Zugriff auf eine bereits konfigurierte Datenbank. `DEBUG_METRICS=1` aktiviert die Metriken beim automatischen Neuladen im Flask-Entwicklungsserver. Mit Strg+C stoppen. In der aktivierten Umgebung prüfen `make lint` und `make cov` den Stil und die Testabdeckung (mindestens 80 %).
 
 ## Endpunkte
 

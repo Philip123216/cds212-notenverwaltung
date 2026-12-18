@@ -1,19 +1,28 @@
 # Selbsteinschätzung – CDS212 Notenverwaltung
 
+Die Einschätzung berücksichtigt den [Stand nach PR #15](https://github.com/Philip123216/cds212-notenverwaltung/commit/350d9e090b44d9c2b89b2238753b94584a3f2846) und die anschliessende Korrektur des PostgreSQL-Erststarts. Das [Abnahmeprotokoll](docs/abnahme.md) enthält die Messwerte, die Testbedingungen und die Grenzen der Nachweise.
+
 | Kriterium | max | Selbsteinschätzung | Beleg (Datei, Link, Commit) |
 |---|---:|---:|---|
-| Git und Arbeitsweise | 12 | 10 | [Mindestens fünf gemergte PRs](https://github.com/Philip123216/cds212-notenverwaltung/pulls?q=is%3Apr+is%3Amerged) mit grüner CI, darunter #4 und #6 bis #9. Branch Protection auf `main` und Dozentenzugriff bestätigt. [Arbeitsweise und Selbstprüfung](CONTRIBUTING.md). PR #4 bis #9 dokumentieren Änderung, Begründung und Selbstprüfung. |
-| Containerisierung | 12 | 12 | Das [Dockerfile](Dockerfile) baut das Image in mehreren Stufen und startet die App als Non-Root-Benutzer. [Docker Compose](docker-compose.yml) verbindet App und PostgreSQL, prüft die Datenbank per Healthcheck und speichert die Noten in einem benannten Volume. Die Persistenz wurde lokal durch erneutes Abrufen der Noten nach dem Neustart geprüft. |
-| CI-Pipeline | 14 | 12 | [Workflow](.github/workflows/ci.yml) mit Ruff, Testmatrix, 80-%-Coverage-Gate und Image-Build. [Roter Ruff-Lauf](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/39927253281) und [grüner Lauf nach der Korrektur](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/39927688193). Ruff und Python 3.12 sind Pflichtchecks auf `main`. |
-| CD und Deployment | 12 | 9 | [Render-Konfiguration](render.yaml), [öffentlicher Healthcheck mit HTTP 200](https://cds212-notenverwaltung.onrender.com/health) und Auto-Deploy nach [PR #9](https://github.com/Philip123216/cds212-notenverwaltung/pull/9). Rollback ist im [Runbook](DEPLOYMENT.md) beschrieben. Der Praxistest steht aus. |
-| Infrastructure as Code | 10 | 10 | [Terraform-Konfiguration](terraform/) mit Variablen und Outputs. `init`, `validate`, `apply` und `destroy` erfolgreich. `/health` lieferte HTTP 200 mit `1.0.0-tf`. Der zweite Plan meldete `No changes`. |
-| Kubernetes | 14 | 14 | [Manifeste](k8s/) mit zwei Replikaten, Ressourcenlimits und getrennten Probes. Beide Pods `1/1 Ready`, `/health` und `/ready` über den Service mit HTTP 200. Beim Rolling Update gab es 0 fehlgeschlagene Anfragen in 90 Abfragen. |
-| Monitoring und Sicherheit | 14 | 12 | Prometheus-Target `UP`. Grafana zeigte Request-Rate, p95-Latenz und 0 % 5xx-Fehlerrate bei laufendem Verkehr. [Metriken, Alarme und Trivy-Schwellwert](MONITORING.md), [grüner Trivy-Lauf](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/43407806083). Die geprüften Treffer in der Git-Historie enthalten Variablenverweise und lokale Demo-Werte. |
-| Dokumentation | 12 | 10 | [README](README.md), [C4-Diagramme](docs/architektur.md), [Runbook](DEPLOYMENT.md), [Monitoring-Anleitung](MONITORING.md) und [zwei ADRs nach Kursvorlage](docs/adr/). Schnellstart im frischen Klon erfolgreich. Der Durchlauf durch eine kursfremde Person steht aus. |
-| **Summe** | **100** | **89** | **Rechnerische Projektnote 5.5** |
+| Git und Arbeitsweise | 12 | 10 | [GitHub Flow und Selbstprüfung](CONTRIBUTING.md), 15 gemergte PRs von September bis Dezember. [Beispiele und Branchschutz](docs/abnahme.md#git-und-merge-sperre). Die ersten drei PRs gingen der CI voraus. PR #10 bündelte mehrere Themen. |
+| Containerisierung | 12 | 12 | [Mehrstufiges Image](Dockerfile) mit schlanker Laufzeit und `appuser`. [Compose](docker-compose.yml) startet die App nach dem PostgreSQL-Healthcheck. [Persistenztest](docs/abnahme.md#docker-und-postgresql) mit zwei Gunicorn-Workern, neu erstellten Containern und demselben Volume. |
+| CI-Pipeline | 14 | 14 | [Workflow](.github/workflows/ci.yml) mit Ruff, pip-Cache, paralleler Testmatrix, [80-%-Grenze](pyproject.toml), Build und Smoke-Test. [PR #15](https://github.com/Philip123216/cds212-notenverwaltung/pull/15) zeigt einen absichtlich vorangestellten Regressionstest. [Merge gesperrt und Fehler korrigiert](docs/abnahme.md#git-und-merge-sperre). Ergänzter PostgreSQL-Integrationstest für konkurrierende Initialisierung und gemeinsamen Datenbestand. |
+| CD und Deployment | 12 | 12 | [Render-Export](render.yaml), [öffentlicher Healthcheck](https://cds212-notenverwaltung.onrender.com/health) und [Runbook](DEPLOYMENT.md). [Praxistest](docs/abnahme.md#render-rollback) mit Auto-Deploy, Rollback und Rückkehr zu `350d9e0`. |
+| Infrastructure as Code | 10 | 10 | [Terraform](terraform/) verwaltet vier Docker-Ressourcen mit fünf beschriebenen Variablen und zwei Outputs. [Testlauf](docs/abnahme.md#terraform) mit unverändertem zweitem Plan und anschliessendem Abbau. |
+| Kubernetes | 14 | 14 | [Deployment](k8s/deployment.yaml) mit zwei Replikaten, getrennten Probes und Ressourcenlimits. [Erststart im leeren Cluster](docs/abnahme.md#erststart-mit-kind) und [Rolling Update](docs/abnahme.md#rolling-update-im-kind-cluster) mit 90 erfolgreichen Abfragen. |
+| Monitoring und Sicherheit | 14 | 13 | [Vier Grafana-Panels und drei Alarmregeln](MONITORING.md), [Trivy-Bericht](docs/abnahme.md#trivy) und [lokale Zugangsdaten](docs/abnahme.md#zugangsdaten). Frühere Commits enthalten weiterhin lokale Demo-Passwörter. |
+| Dokumentation | 12 | 10 | [Schnellstart](README.md), [C4-Kontext und Container](docs/architektur.md), [Betrieb](docs/lokal.md), [Runbook](DEPLOYMENT.md), [Monitoring](MONITORING.md) und [zwei ADRs](docs/adr/). Der Schnellstart im frischen Klon gelang. Ein unabhängiger Durchlauf durch eine kursfremde Person ist bisher nicht belegt. |
+| **Summe** | **100** | **95** | **Rechnerische Projektnote 5,8** (5 × 95 / 100 + 1 = 5,75) |
 
-Die [Abnahmeprotokolle](docs/abnahme.md) ergänzen die Belege zu CI, Deployment, Terraform, Kubernetes und Monitoring.
+## Kursquellen und eigene Anpassungen
+
+Als fachliche Vorlagen dienen die folgenden Stellen im FHGR-Kursrepository `cds-devops` für CDS212 (HS26).
+
+- `beispiel-app/` zeigt die Trennung von Flask-App, Repository und Betriebsendpunkten. In der Notenverwaltung betreffen Datenmodell, Validierung und ECTS-gewichteter Durchschnitt die eigenen Noteneinträge.
+- `woche-05-continuous-integration/code/ci-mit-lint-gate.yml` dient als Referenz für Ruff und Tests. Der Projektworkflow prüft das Image der Notenverwaltung mit Trivy und einem HTTP-Smoke-Test.
+- `woche-08-kubernetes/code/k8s/deployment.yaml` und `woche-09-monitoring-devsecops/code/docker-compose.observability.yml` sind Vorlagen für Deployment und Monitoring. Namespace, Image, Service, Metrik und Dashboard sind auf die Notenverwaltung abgestimmt.
+- Die Gliederung der ADRs und das Bewertungsraster folgen `woche-10-abschlussprojekt/code/projekt-vorlage/` und `woche-10-abschlussprojekt/docs/03-bewertungsschema.md`.
 
 ## Einsatz von KI-Werkzeugen
 
-Ich habe Gemini (Google AI Studio) und ChatGPT für Erklärungen, Code- und Konfigurationsvorschläge, Fehlersuche sowie zum Formulieren der Projektdokumentation und dieser Selbsteinschätzung genutzt. Die im Abnahmeprotokoll beschriebenen lokalen Betriebsprüfungen habe ich selbst ausgeführt. ChatGPT (Codex) hat zusätzlich den Projektstand geprüft, Tests in einer isolierten Kopie ausgeführt und die Dokumentationsänderungen samt Skript für den Pull Request vorbereitet.
+Ich habe Gemini (Google AI Studio) und ChatGPT für Erklärungen, Code- und Konfigurationsvorschläge, Fehlersuche und Formulierungen genutzt. ChatGPT mit Codex hat zusätzlich den Projektstand geprüft, Tests in einer isolierten Kopie ausgeführt und Änderungen an der Konfiguration, den Regressionstest samt Korrektur, Shell-Skripte, PR-Texte und diese Selbsteinschätzung vorbereitet. Die Skripte habe ich lokal ausgeführt. Die Deployments und den Rollback habe ich im Render-Dashboard kontrolliert.
