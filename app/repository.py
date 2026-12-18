@@ -60,6 +60,9 @@ class PostgresGradeRepository:
 
     def _create_schema(self) -> None:
         with self._pool.connection() as conn:
+            # Datenbankweiter, projektspezifischer Lock bis zum Transaktionsende.
+            # Parallele Worker dürfen die Tabelle nicht gleichzeitig anlegen.
+            conn.execute("SELECT pg_advisory_xact_lock(212, 1)")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS grades (
