@@ -1,12 +1,93 @@
 # Abnahme der Notenverwaltung
 
-Die folgenden Ergebnisse fassen die damaligen Prüfungen zusammen. Befehle zur Wiederholung stehen in der [lokalen Anleitung](lokal.md) und im [Runbook](../DEPLOYMENT.md).
+Die Prüfungen beziehen sich auf den jeweils angegebenen Stand. Die [lokale Anleitung](lokal.md), das [Runbook](../DEPLOYMENT.md) und die [Monitoring-Anleitung](../MONITORING.md) enthalten die Befehle zur Wiederholung.
 
-## CI und Image-Scan
+## Git und Merge-Sperre
 
-- [PR #4](https://github.com/Philip123216/cds212-notenverwaltung/pull/4) zeigt einen [Formatfehler](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/39927253281) und die [erfolgreiche Korrektur](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/39927688193). Daraus allein lässt sich keine absichtlich ausgelöste Merge-Sperre ableiten.
-- In [PR #9](https://github.com/Philip123216/cds212-notenverwaltung/pull/9) stoppte Trivy den [Image-Build](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/43407053825/job/131823972862) wegen zweier HIGH-Befunde in `zlib1g`. Nach dem [Update der Systempakete](https://github.com/Philip123216/cds212-notenverwaltung/commit/88cbdd7e4b7e4e0dcaef638f3adfc1a1f786482f) bestanden [Scan und Smoke-Test](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/43407806083).
-- Der [main-Lauf zu b63fbc1](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/48957125361) bestand alle vier Jobs. Die Testmatrix mit Python 3.11 und 3.12 meldete jeweils 16 bestandene Tests und 80,65 % Abdeckung bei einer Mindestanforderung von 80 %.
+Bis einschliesslich [PR #15](https://github.com/Philip123216/cds212-notenverwaltung/pull/15) wurden 15 PRs gemergt. Die CI kam mit PR #4 hinzu. Fünf Beispiele mit Begründung, Selbstprüfung und erfolgreichem letztem PR-Lauf sind [#4](https://github.com/Philip123216/cds212-notenverwaltung/pull/4), [#6](https://github.com/Philip123216/cds212-notenverwaltung/pull/6), [#7](https://github.com/Philip123216/cds212-notenverwaltung/pull/7), [#8](https://github.com/Philip123216/cds212-notenverwaltung/pull/8) und [#9](https://github.com/Philip123216/cds212-notenverwaltung/pull/9). Die Beschreibungen dieser PRs wurden rückblickend ergänzt.
+
+Am 17. Dezember 2026 bestätigte die GitHub-API für `main` die PR-Pflicht mit null vorgeschriebenen Fremdfreigaben. Der Schutz gilt auch für Administratoren. Force-Pushes und Löschen sind gesperrt. Erforderlich sind `Lint & Format (ruff)`, `Test (Python 3.11)`, `Test (Python 3.12)` und `Build image, Scan & Smoke-Test`.
+
+Bei PR #15 wurde der [Regressionstest](../tests/test_api.py) bewusst vor der Fehlerbehebung eingereicht. Ein JSON-Array wie `[1]` bei `POST /api/grades` soll HTTP 400 ergeben und keine Note speichern. Die alte Route versuchte, auf der Liste `get` aufzurufen.
+
+| Stand | Ergebnis |
+|---|---|
+| [4a8b177 · erster Lauf](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50028521865) | Ruff grün. Beide Python-Jobs scheiterten. Der abhängige Build wurde übersprungen. Im [Testlog](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50028521865/job/154219930169) steht `AttributeError: 'list' object has no attribute 'get'`. |
+| [8f43008 · Korrektur](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50028624641) | Die Route prüft den Objekttyp vor dem Feldzugriff. Alle vier Jobs bestanden. |
+| [350d9e0 · Merge auf main](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50253522769) | Am 18. Dezember bestanden alle vier Jobs. [Python 3.11](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50253522769/job/154994386009) und [Python 3.12](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50253522769/job/154994385566) meldeten jeweils 17 bestandene Tests und 80,85 % Abdeckung bei einer Grenze von 80 %. |
+
+Nach dem fehlgeschlagenen Lauf gab die GitHub-API für PR #15 folgende Werte zurück (Felder aus `mergeable_state` und `head.sha`). Eine erneute Abfrage des inzwischen gemergten PRs zeigt den späteren Zustand.
+
+```json
+{
+  "Merge_Status": "blocked",
+  "Stand": "4a8b177d832316e174e851c0dd109588498b69a9"
+}
+```
+
+### Trivy
+
+Der [Scan im Build-Job](../.github/workflows/ci.yml) prüft `notenverwaltung:ci`. Der folgende Auszug hält die Befunde unter dem Filter `HIGH,CRITICAL` mit `ignore-unfixed: true` fest.
+
+| Lauf | Befund und Massnahme |
+|---|---|
+| [13.11.2026 · PR #9](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/43407053825/job/131823972862) | Debian-Paket `zlib1g` mit `CVE-2026-76844` und `CVE-2026-85091`. Beide HIGH, Fix verfügbar. Der Job brach ab. |
+| [13.11.2026 · nach Korrektur](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/43407806083) | [Systempakete beim Image-Build aktualisiert](https://github.com/Philip123216/cds212-notenverwaltung/commit/88cbdd7e4b7e4e0dcaef638f3adfc1a1f786482f). Scan und Smoke-Test bestanden. |
+| [18.12.2026 · main](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50253522769/job/154994629708) | Trivy 0.70.0 meldete für Debian 13.8 und die aufgeführten Python-Pakete jeweils 0 Treffer unter diesem Filter. Im Anschluss meldete der Smoke-Test `Health check passed!`. |
+
+Das Ergebnis gilt für das geprüfte CI-Image und den damaligen Stand der Schwachstellendatenbank. Render baut ein eigenes Image.
+
+## Render-Rollback
+
+Am 18. Dezember 2026 wurde der Ablauf aus [Abschnitt F des Runbooks](../DEPLOYMENT.md) am [öffentlichen Dienst](https://cds212-notenverwaltung.onrender.com/health) getestet. Die Uhrzeiten der HTTP-Prüfungen sind Schweizer Ortszeit (MEZ). Die Dauern stammen aus dem Render-Dashboard.
+
+| HTTP-Prüfung | Aktion in Render | Live-Commit | Dauer | `/health` | `/ready` | `/metrics` |
+|---|---|---|---:|---|---|---|
+| 09:06:23 | Auto-Deploy nach PR #15 | [350d9e0](https://github.com/Philip123216/cds212-notenverwaltung/commit/350d9e090b44d9c2b89b2238753b94584a3f2846) | 40,8 s | 200 · ok | 200 · ready | Version 1.0.0 |
+| 09:08:28 | Rollback auf PR #14 | [56ec3df](https://github.com/Philip123216/cds212-notenverwaltung/commit/56ec3dffdbffb5789d253704c8bb06d092030401) | 10,9 s | 200 · ok | 200 · ready | Version 1.0.0 |
+| 09:09:39 | Manuelles Deployment des aktuellen `main` | [350d9e0](https://github.com/Philip123216/cds212-notenverwaltung/commit/350d9e090b44d9c2b89b2238753b94584a3f2846) | 26,8 s | 200 · ok | 200 · ready | Version 1.0.0 |
+
+Alle drei Abrufe der Metriken enthielten `notenverwaltung_info{version="1.0.0"} 1.0`. Die wechselnde Commit-ID unter **Deploys** identifizierte die laufende Revision. Anschliessend stand **Settings → Auto-Deploy** auf **On Commit**. Die Messungen zeigen den Zustand nach jedem Wechsel. Sie messen keine durchgängige Verfügbarkeit während des Deployments.
+
+Render verwendete den In-Memory-Speicher. Die Prüfung betraf den Code und die Erreichbarkeit. Eine Datenwiederherstellung wurde dabei nicht getestet.
+
+## Docker und PostgreSQL
+
+Im ersten Compose-Test blieben zwei Testnoten mit zusammen 10 ECTS und einem gewichteten Schnitt von 4,9 nach `docker compose down` und erneutem `up` erhalten.
+
+### Separater Integrationstest mit PostgreSQL 16.2
+
+Am 18. Dezember hat Codex in einer isolierten Projektkopie Gunicorn mit PostgreSQL 16.2 gestartet. Je sechs Starts mit einem und mit zwei Workern auf einer leeren Datenbank gelangen. Nach einem Neustart der Datenbank und der App im Test mit einem Worker waren beide fiktiven Einträge abrufbar. Der Endpunkt `/api/grades/gpa` meldete 2 Einträge, 10 ECTS und 4,9 als Durchschnitt. Dieser Test lief ausserhalb von Docker und der CI.
+
+### Fehler beim Erststart und Korrektur
+
+Am 18. Dezember scheiterte der erste isolierte Compose-Test auf dem Stand `350d9e0`. Der PostgreSQL-Log zeigte eine `UniqueViolation` für `pg_type_typname_nsp_index` und den Tabellentyp `grades`. Zwei Gunicorn-Worker versuchten parallel, `CREATE TABLE IF NOT EXISTS grades` auszuführen. Die Bedingung allein verhindert einen solchen Konflikt bei konkurrierender Tabellenerstellung nicht.
+
+Die [Repository-Korrektur](../app/repository.py) belegt vor der Tabellenerstellung einen transaktionsgebundenen PostgreSQL-Advisory-Lock mit dem projektspezifischen Schlüssel (212, 1). Beide Initialisierungsschritte laufen in derselben Transaktion; nach Commit oder Rollback wird der Lock automatisch freigegeben. Zwei Worker bleiben aktiviert. Die normalen CRUD-Abfragen brauchen den Initialisierungs-Lock nicht. Die DB-Healthchecks beider Compose-Dateien prüfen nun die TCP-Verbindung statt des lokalen Unix-Sockets, damit der temporäre Initialisierungsserver nicht als bereit gilt.
+
+Ein [neuer Integrationstest](../tests/test_postgres.py) belegt mit einer separaten PostgreSQL-Testdatenbank und einem zufällig benannten Schema, dass beide parallelen Initialisierungen auf den Lock warten und danach denselben Datenbestand benutzen. Codex führte ihn mit dem ursprünglichen Code (fehlgeschlagen) und dem korrigierten Code (vier erfolgreiche Läufe) aus. Insgesamt bestanden mit PostgreSQL 16.2 lokal 18 Tests bei 93,12 % Abdeckung unter Python 3.12. Ohne Testdatenbank bestanden 17 Tests bei 80,42 %; der zusätzliche Integrationstest wurde übersprungen. Mit der Korrektur gelangen zudem sechs Starts mit zwei Gunicorn-Workern auf jeweils frischen Datenbanken sowie sechs Starts mit einem Worker. Die CI-Testmatrix startet nun pro Job eine separate PostgreSQL-16-Datenbank, prüft die TCP-Bereitschaft, führt den Integrationstest aus und entfernt anschliessend den Testcontainer. Die CI-Nachweise der Korrektur werden über die Checks des zugehörigen PRs geführt.
+
+### Abnahme nach der Korrektur des Erststarts
+
+Mit dem korrigierten Code wurde das [Standard-Setup](../docker-compose.yml) in einem separaten Compose-Projekt mit frischem Volume und neu erzeugter `.env` geprüft. Die Portfreigabe am Host wurde in der Testkopie weggelassen, damit der laufende Monitoring-Stack Port 8000 behalten konnte. Die HTTP-Anfragen liefen im Web-Container auf Port 8000.
+
+- `docker run --rm <Image> whoami` ergab `appuser`. Im laufenden Web-Container war die UID 10001. Im Suchpfad lagen weder `cc`, `gcc`, `g++` noch `clang`. Die Datenbank und die App erreichten den Zustand `healthy` ohne Container-Neustarts. Der Gunicorn-Master startete zwei Worker. `/health` und `/ready` lieferten jeweils HTTP 200.
+- `POST /api/grades` speicherte eine fiktive Note mit HTTP 201. Nach `down` ohne Volumelöschung und erneutem `up` lieferte `GET /api/grades/<id>` denselben Datensatz einschliesslich ID. Das benannte PostgreSQL-Volume blieb dasselbe.
+- Die Testcontainer und das Testvolume wurden anschliessend entfernt. Die [lokale Anleitung](lokal.md) beschreibt die Wiederholung mit freiem Host-Port.
+
+### Zugangsdaten
+
+[Die Korrektur in PR #10](https://github.com/Philip123216/cds212-notenverwaltung/commit/9fca2e7387ad8d0db75d183ae60bd5fe4e6cb03e) entfernte die Verbindungs-URL aus der Startmeldung. Seit [PR #13](https://github.com/Philip123216/cds212-notenverwaltung/pull/13) verlangen beide Compose-Varianten eigene Zugangsdaten. Die lokale Datei wurde von Git ignoriert und hatte die Rechte `600`. Beide Compose-Konfigurationen bestanden die Prüfung mit `config --quiet`.
+
+Am 17. Dezember wurden die bestehenden Monitoring-Daten gesichert und die Passwörter für PostgreSQL und Grafana gewechselt. Anschliessend funktionierten die Datenbankverbindung und die Grafana-Anmeldung. Alle drei Monitoring-Volumes blieben eingebunden. In der geprüften Git-Historie sind noch frühere lokale Demo-Passwörter sichtbar. Diese Werte dürfen nicht wiederverwendet werden.
+
+## Erststart mit kind
+
+Am 17. Dezember wurde für [PR #14](https://github.com/Philip123216/cds212-notenverwaltung/pull/14) ein temporärer leerer kind-Cluster mit `kindest/node:v1.31.0` erstellt. Nach dem Laden von `notenverwaltung:local` legte ein Aufruf von `kubectl apply -f k8s/` zuerst den Namespace und danach ConfigMap, Deployment und Service an. Beide Pods waren `Running`, jeweils `1/1` bereit und ohne Neustart. Der Testcluster wurde danach entfernt.
+
+## Grafana am 17. Dezember
+
+Das [versionierte Dashboard](../monitoring/grafana/dashboards/notenverwaltung-overview.json) zeigte unter Last eine wechselnde Request-Rate, 0 % 5xx-Antworten und eine p95-Latenz von ungefähr 5 bis 8 ms. Nach der Umstellung auf eine Instant-Abfrage zeigte auch das vierte Panel die Version `1.0.0`. Sie stimmte mit Prometheus und `/health` überein. Die Messungen stammen aus dem lokalen Monitoring-Stack.
 
 ## Lokale Prüfungen vom 10. Dezember 2026
 
@@ -26,7 +107,7 @@ Die Antworten wechselten von `1.0.0` über beide Versionen zu `1.0.0-rollout-tes
 
 Prometheus zeigte das Ziel der Notenverwaltung als UP. Unter Verkehr zeigte Grafana die Request-Rate, eine p95-Latenz von ungefähr 5 ms und 0 % HTTP-5xx-Antworten. Der Versionswert liess sich über `/health` prüfen. Das zusätzliche Versionspanel war bei dieser Kontrolle leer.
 
-## Render und Schnellstart
+## Frühere Prüfung von Render und Schnellstart
 
 Am 12. Dezember 2026 zeigte Render für den Merge von [PR #10](https://github.com/Philip123216/cds212-notenverwaltung/pull/10) den Commit `e7fe28d` mit Auslöser Auto-Deploy und Status Live. Der [öffentliche Healthcheck](https://cds212-notenverwaltung.onrender.com/health) lieferte HTTP 200, Status `ok` und Version `1.0.0`. Dieselbe Versionsnummer kann mehrere Deployments bezeichnen.
 

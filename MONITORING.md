@@ -74,13 +74,15 @@ Alle Alarme in [`monitoring/prometheus/alert.rules.yml`](monitoring/prometheus/a
 | `HighErrorRate` | 5xx-Anteil $> 0.05$ (5 %) | `5m` | `warning` | 1. Logs nach `ERROR` filtern<br>2. DB-Erreichbarkeit über `/ready` prüfen<br>3. Bei defektem Release: Rollback einleiten |
 | `HighLatencyP95` | p95-Latenz $> 1\text{ s}$ | `5m` | `warning` | 1. Datenbank-Antwortzeiten prüfen<br>2. Traffic-Spitze im Request-Rate-Panel prüfen |
 
+Die Down-Regel toleriert mit einer Minute mehrere fehlgeschlagene Scrapes im Abstand von 15 Sekunden. Eine einzelne Antwort mit 5xx hat bei wenig Verkehr ein hohes Gewicht. Deshalb muss der Anteil im gleitenden Fünf-Minuten-Fenster fünf Minuten lang über 5 % liegen. Auch die p95-Regel verlangt eine anhaltende Überschreitung. Eine Sekunde liegt deutlich über dem Latenzziel von 300 ms. Die Regel erkennt damit starke Verzögerungen, aber nicht jede Verfehlung des Ziels.
+
 ---
 
 ## 5. DevSecOps & Trivy-Sicherheitsgate
 
-Nach dem **Shift-Left-Prinzip** wird das gebaute Docker-Image bei jedem Pull Request und jedem Push auf `main` automatisch in der CI-Pipeline (`.github/workflows/ci.yml`) mit **Trivy** gescannt:
+Bei Pull Requests und Pushes auf `main` startet der [Workflow](.github/workflows/ci.yml). Sobald Ruff und beide Python-Tests erfolgreich sind, baut der nachgelagerte Job das Image und scannt es vor dem Smoke-Test mit Trivy. Bei fehlgeschlagenen Vorprüfungen entfällt der Build einschliesslich Scan. Der [Trivy-Kurzbericht](docs/abnahme.md#trivy) hält die Befunde und die Korrektur fest.
 
-- **Konfigurierter Schwellwert:** `severity: CRITICAL,HIGH`
+- **Schwellwert** `severity: CRITICAL,HIGH`. Die API ist öffentlich erreichbar. Bei hohen und kritischen Befunden mit verfügbarem Patch soll die Korrektur vor dem Merge erfolgen. Niedrigere Stufen blockieren diesen Lernbetrieb nicht.
 - **Gate-Verhalten:** `exit-code: "1"` (Bricht den CI-Build hart ab, sobald behebbare hohe oder kritische Schwachstellen gefunden werden).
 - **Umgang mit `not fixed`-Funden:** Durch `ignore-unfixed: true` blockiert die Pipeline nicht an Lücken, für die vom Hersteller noch kein Patch existiert. Zur Prüfung dieser Funde ist ein separater Scan ohne den Filter nötig. Der grüne CI-Lauf belegt nur die gewählte Schwelle.
 - **Secret-Hygiene:** Reale Zugangsdaten ausschliesslich in der Laufzeitumgebung oder GitHub Secrets hinterlegen. Beide Compose-Varianten verlangen lokale Passwörter ohne Vorgabewerte. Historische Demo-Werte aus früheren Commits nicht wiederverwenden.

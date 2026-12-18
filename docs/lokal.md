@@ -33,7 +33,7 @@ docker compose ps
 curl --retry 10 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8000/ready
 ```
 
-Die Datenbank muss gesund sein, bevor die App startet. Bei Startproblemen die Ausgabe von `docker compose logs web` lokal überprüfen. Vor dem Teilen vertrauliche Angaben entfernen.
+Die Datenbank muss über TCP gesund sein, bevor die App startet. Die zwei Gunicorn-Worker koordinieren die erstmalige Tabellenerstellung über einen PostgreSQL-Transaktionslock. Der [Integrationstest](../tests/test_postgres.py) prüft dieses Verhalten in beiden Python-Jobs der CI. Bei lokalen Python-Tests ohne PostgreSQL wird nur dieser Integrationstest übersprungen. Für einen manuellen Integrationstest darf `CDS212_TEST_DATABASE_URL` ausschliesslich auf eine separate Testdatenbank zeigen. Bei Startproblemen die Ausgabe von `docker compose logs web` lokal überprüfen. Vor dem Teilen vertrauliche Angaben entfernen.
 
 Zur Persistenzprüfung eine fiktive Note anlegen und die zurückgegebene ID merken.
 
@@ -48,7 +48,7 @@ Der Eintrag mit derselben ID muss wieder erscheinen. `docker compose down` beend
 
 ## Gemeinsame Vorbereitung für Terraform und kind
 
-Port 8000 für Terraform freigeben. Das lokale Image einmal bauen und nach Codeänderungen neu bauen.
+Port 8000 für Terraform freigeben. Die Terraform-Konfiguration veröffentlicht ihn auf allen Host-Schnittstellen. Nur in einer geeigneten lokalen Testumgebung mit fiktiven Daten verwenden. Das lokale Image einmal bauen und nach Codeänderungen neu bauen.
 
 ```bash
 docker build -t notenverwaltung:local .
