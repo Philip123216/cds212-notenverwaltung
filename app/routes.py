@@ -46,7 +46,9 @@ def list_grades():
 
 @bp.post("/api/grades")
 def create_grade():
-    payload = request.get_json(silent=True) or {}
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        raise ValidationError("request body must be a JSON object")
     course = validate_course(payload.get("course"))
     grade_val = validate_grade_value(payload.get("grade"))
     ects = validate_ects(payload.get("ects"))
