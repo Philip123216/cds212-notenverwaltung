@@ -93,3 +93,20 @@ Bei Pull Requests und Pushes auf `main` startet der [Workflow](.github/workflows
 Die Datei `monitoring/prometheus/alert.tests.yml` prüft alle drei Alarmregeln mit simulierten Zeitreihen. Die Tests kontrollieren die Wartezeit bis zur Auslösung und die Aufhebung nach Erholung. Der lokale Test mit Prometheus 2.55.1 war am 31. Dezember 2026 erfolgreich.
 
 Die CI führt dieselben Tests vor dem Image-Build aus. Ein fehlgeschlagener Alarmtest blockiert den Merge. Die Tests simulieren Metriken und ersetzen keinen Ausfalltest eines laufenden Systems.
+
+
+### Automatisierter Secret-Scan mit Gitleaks
+
+Gitleaks 8.30.1 prüft die Git-Historie des ausgecheckten Commits
+in der verpflichtenden CI. Der Container erhält nur lesenden
+Zugriff auf das Repository und keinen Netzwerkzugriff.
+Erkannte Secrets werden in der Ausgabe vollständig maskiert.
+Ein Fund führt zum Exit-Code 23 und blockiert den Merge.
+
+Am 31. Dezember 2026 wurde das Gate mit einem künstlichen
+Test-Token in einem temporären lokalen Git-Repository geprüft.
+Gitleaks erkannte einen Fund und lieferte den erwarteten Exit-Code.
+Der Test-Token wurde nicht in das Projekt-Repository übernommen.
+
+Der Scan ergänzt Trivy und ersetzt weder die manuelle
+Secret-Prüfung noch das Rotieren kompromittierter Zugangsdaten.
