@@ -23,4 +23,4 @@ projects:
       healthCheckPath: /health
       dockerContext: .
       dockerfilePath: ./Dockerfile
-      autoDeployTrigger: commit
+      autoDeployTrigger: checksPass

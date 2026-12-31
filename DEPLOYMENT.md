@@ -73,7 +73,7 @@ Die folgenden Werte gelten für die Anwendung und den Render-Dienst.
 
 ## D. Deployment-Schritte auf Render
 
-Die vier erforderlichen GitHub-Checks müssen vor dem Merge bestehen. **Auto-Deploy → On Commit** startet bei einem Merge auf `main`. Der separate CI-Lauf auf `main` kann dabei noch laufen. Unter **Deploys** den automatischen Start und die Commit-ID prüfen. [render.yaml](render.yaml) ist ein Export der Konfiguration. Werte mit `sync: false` im Dashboard eintragen. Ein Commit der Exportdatei allein stellt keine Synchronisierung mit dem Dienst sicher.
+Die vier erforderlichen GitHub-Checks müssen vor dem Merge bestehen. **Auto-Deploy → After CI Checks Pass** wartet nach dem Merge auf die erfolgreichen CI-Prüfungen des neuen `main`-Commits. Unter **Deploys** den automatischen Start und die Commit-ID prüfen. [render.yaml](render.yaml) basiert auf einem Export der Konfiguration und wurde mit dem Dashboard abgeglichen. Werte mit `sync: false` im Dashboard eintragen. Ein Commit der Exportdatei allein stellt keine Synchronisierung mit dem Dienst sicher.
 
 ### Einmalige Einrichtung einer eigenen Instanz
 
@@ -96,7 +96,7 @@ Bei einem eigenen Fork das eigene Repository verbinden, einen freien Dienstnamen
    - `GUNICORN_WORKERS` = `1`
 6. Unter **Advanced**:
    - **Health Check Path:** `/health`
-   - **Auto-Deploy:** bei Commit auf `main` (gemäss Export)
+   - **Auto-Deploy:** After CI Checks Pass (gemäss `render.yaml`)
 7. Auf **Deploy Web Service** klicken.
 
 ---
@@ -124,7 +124,7 @@ Der [protokollierte Test](docs/abnahme.md#render-rollback) zeigt den Wechsel zwi
 2. Unter **Deploys** in der Zeile eines verfügbaren, stabilen Deployments **Rollback** wählen und mit **Rollback to this deploy** bestätigen. Fehlt ein geeignetes Artefakt, den Git-Weg verwenden.
 3. Nach **Live** die Ziel-ID und alle Prüfungen aus Abschnitt E kontrollieren. Bei Problemen die Logs prüfen und den Dienst auf die letzte bekannte funktionierende Version bringen.
 4. Ein [Dashboard-Rollback](https://render.com/docs/rollbacks) schaltet Auto-Deploy aus. Den Fehler auf `main` per PR beheben. Bei einem geplanten Test ohne Codefehler direkt zum aktuellen Stand zurückkehren.
-5. Über **Manual Deploy → Deploy latest commit** den geprüften Stand von `main` ausrollen. Abschnitt E wiederholen und unter **Settings** Auto-Deploy wieder aktivieren. Beim nächsten Merge den automatischen Start bestätigen.
+5. Über **Manual Deploy → Deploy latest commit** den geprüften Stand von `main` ausrollen. Abschnitt E wiederholen und unter **Settings** Auto-Deploy wieder auf **After CI Checks Pass** setzen. Beim nächsten Merge den automatischen Start bestätigen.
 
 ### Dauerhafte Korrektur über Git
 

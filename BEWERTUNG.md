@@ -1,18 +1,18 @@
 # Selbsteinschätzung – CDS212 Notenverwaltung
 
-Die Einschätzung berücksichtigt den [Stand nach PR #15](https://github.com/Philip123216/cds212-notenverwaltung/commit/350d9e090b44d9c2b89b2238753b94584a3f2846) und die anschliessende Korrektur des PostgreSQL-Erststarts. Das [Abnahmeprotokoll](docs/abnahme.md) enthält die Messwerte, die Testbedingungen und die Grenzen der Nachweise.
+Die Einschätzung berücksichtigt den [Stand nach PR #19](https://github.com/Philip123216/cds212-notenverwaltung/commit/1506934) und die abschliessende Dokumentation. Das [Abnahmeprotokoll](docs/abnahme.md) enthält die Messwerte, die Testbedingungen und die Grenzen der Nachweise.
 
 | Kriterium | max | Selbsteinschätzung | Beleg (Datei, Link, Commit) |
 |---|---:|---:|---|
-| Git und Arbeitsweise | 12 | 10 | [GitHub Flow und Selbstprüfung](CONTRIBUTING.md), Bis PR #16 insgesamt 16 gemergte PRs von September bis Dezember. [Beispiele und Branchschutz](docs/abnahme.md#git-und-merge-sperre). Die ersten drei PRs gingen der CI voraus. PR #10 bündelte mehrere Themen. |
+| Git und Arbeitsweise | 12 | 10 | [GitHub Flow und Selbstprüfung](CONTRIBUTING.md), bis PR #19 insgesamt 19 gemergte PRs von September bis Dezember. [Beispiele und Branchschutz](docs/abnahme.md#git-und-merge-sperre). Die ersten drei PRs gingen der CI voraus. PR #10 bündelte mehrere Themen. |
 | Containerisierung | 12 | 12 | [Mehrstufiges Image](Dockerfile) mit schlanker Laufzeit und `appuser`. [Compose](docker-compose.yml) startet die App nach dem PostgreSQL-Healthcheck. [Persistenztest](docs/abnahme.md#docker-und-postgresql) mit zwei Gunicorn-Workern, neu erstellten Containern und demselben Volume. |
 | CI-Pipeline | 14 | 14 | [Workflow](.github/workflows/ci.yml) mit Ruff, pip-Cache, paralleler Testmatrix, [80-%-Grenze](pyproject.toml), Build und Smoke-Test. [PR #15](https://github.com/Philip123216/cds212-notenverwaltung/pull/15) zeigt einen absichtlich vorangestellten Regressionstest. [Merge gesperrt und Fehler korrigiert](docs/abnahme.md#git-und-merge-sperre). Ergänzter PostgreSQL-Integrationstest für konkurrierende Initialisierung und gemeinsamen Datenbestand. |
-| CD und Deployment | 12 | 12 | [Render-Export](render.yaml), [öffentlicher Healthcheck](https://cds212-notenverwaltung.onrender.com/health) und [Runbook](DEPLOYMENT.md). [Praxistest](docs/abnahme.md#render-rollback) mit Auto-Deploy, Rollback und Rückkehr zu `350d9e0`. |
+| CD und Deployment | 12 | 12 | [Render-Export](render.yaml), [öffentlicher Healthcheck](https://cds212-notenverwaltung.onrender.com/health) und [Runbook](DEPLOYMENT.md). [Praxistest](docs/abnahme.md#render-rollback) mit Auto-Deploy, Rollback und Rückkehr zu `350d9e0`. [Auto-Deploy nach erfolgreicher CI](docs/abnahme.md#cd-gate-und-secret-scan-am-31-dezember-2026). |
 | Infrastructure as Code | 10 | 10 | [Terraform](terraform/) verwaltet vier Docker-Ressourcen mit fünf beschriebenen Variablen und zwei Outputs. [Testlauf](docs/abnahme.md#terraform) mit unverändertem zweitem Plan und anschliessendem Abbau. |
 | Kubernetes | 14 | 14 | [Deployment](k8s/deployment.yaml) mit zwei Replikaten, getrennten Probes und Ressourcenlimits. [Erststart im leeren Cluster](docs/abnahme.md#erststart-mit-kind) und [Rolling Update](docs/abnahme.md#rolling-update-im-kind-cluster) mit 90 erfolgreichen Abfragen. |
-| Monitoring und Sicherheit | 14 | 13 | [Vier Grafana-Panels und drei Alarmregeln](MONITORING.md), [Trivy-Bericht](docs/abnahme.md#trivy) und [lokale Zugangsdaten](docs/abnahme.md#zugangsdaten). Gitleaks fand am 31.12.2026 keine Secrets. Frühere Commits enthalten weiterhin lokale Demo-Passwörter. |
+| Monitoring und Sicherheit | 14 | 13,5 | [Vier Grafana-Panels und drei Alarmregeln](MONITORING.md), [Trivy-Bericht](docs/abnahme.md#trivy) und [lokale Zugangsdaten](docs/abnahme.md#zugangsdaten). [Alarmtests und Ausfalltest](docs/abnahme.md#alarmtests-am-31-dezember-2026) erfolgreich. Gitleaks fand am 31.12.2026 keine Secrets und ist als verpflichtender CI-Schritt integriert. Frühere Commits enthalten weiterhin lokale Demo-Passwörter. |
 | Dokumentation | 12 | 10 | [Schnellstart](README.md), [C4-Kontext und Container](docs/architektur.md), [Betrieb](docs/lokal.md), [Runbook](DEPLOYMENT.md), [Monitoring](MONITORING.md) und [zwei ADRs](docs/adr/). Der Schnellstart im frischen Klon gelang. Ein unabhängiger Durchlauf durch eine kursfremde Person ist bisher nicht belegt. |
-| **Summe** | **100** | **95** | **Rechnerische Projektnote 5,8** (5 × 95 / 100 + 1 = 5,75) |
+| **Summe** | **100** | **95,5** | **Rechnerische Projektnote 5,8** (5 × 95,5 / 100 + 1 = 5,775) |
 
 ## Kursquellen und eigene Anpassungen
 
