@@ -93,6 +93,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test Prometheus alert rules
+        run: |
+          docker run --rm --network none \
+            -v "$PWD/monitoring/prometheus:/rules:ro" \
+            -w /rules --entrypoint /bin/promtool \
+            prom/prometheus:v2.55.1 check rules alert.rules.yml
+          docker run --rm --network none \
+            -v "$PWD/monitoring/prometheus:/rules:ro" \
+            -w /rules --entrypoint /bin/promtool \
+            prom/prometheus:v2.55.1 test rules alert.tests.yml
+
       - name: Build container image
         run: docker build -t notenverwaltung:ci .
 
