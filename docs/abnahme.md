@@ -145,3 +145,14 @@ wurde gestoppt und nach Auslösung des Alarms erneut gestartet.
 Die Zustände wurden über die Prometheus-API abgefragt.
 Der Test bestätigt die Alarmauslösung und die Erholung.
 Ein externer Benachrichtigungsversand wurde nicht getestet.
+
+## CD-Gate und Secret-Scan am 31. Dezember 2026
+
+- Render auf After CI Checks Pass umgestellt.
+- Während der CI blieb der vorherige Commit `07714e9` live.
+- [CI auf main](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/52939909594) erfolgreich.
+- Commit `1506934` danach per Auto-Deploy in 37,9 Sekunden ausgerollt und im Dashboard als Live bestätigt.
+- Kein absichtlich fehlerhafter Commit auf main für diesen CD-Test.
+- Gitleaks scannt die von HEAD erreichbare Git-Historie im verpflichtenden Build-Job.
+- Ein isolierter Test mit einem künstlichen Token bestätigte einen Fund und den erwarteten Fehlercode 23.
+- Der künstliche Token wurde nicht ins Projekt-Repository übertragen.
