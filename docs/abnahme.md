@@ -112,3 +112,13 @@ Prometheus zeigte das Ziel der Notenverwaltung als UP. Unter Verkehr zeigte Graf
 Am 12. Dezember 2026 zeigte Render für den Merge von [PR #10](https://github.com/Philip123216/cds212-notenverwaltung/pull/10) den Commit `e7fe28d` mit Auslöser Auto-Deploy und Status Live. Der [öffentliche Healthcheck](https://cds212-notenverwaltung.onrender.com/health) lieferte HTTP 200, Status `ok` und Version `1.0.0`. Dieselbe Versionsnummer kann mehrere Deployments bezeichnen.
 
 [PR #11](https://github.com/Philip123216/cds212-notenverwaltung/pull/11) dokumentiert den eigenen Start aus einem frischen HTTPS-Klon mit erfolgreichen Aufrufen von `/health` und `/ready`.
+
+
+## Abschlusskontrolle am 31. Dezember 2026
+
+- Render: Commit `824644d` nach PR #16 live, Auto-Deploy erfolgreich in 25,7 Sekunden.
+- `/health` und `/ready` lieferten HTTP 200.
+- `/metrics` bestätigte die Version `1.0.0`.
+- [CI-Lauf auf main](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50258823522) nach PR #16 erfolgreich.
+- Gitleaks v8.30.1 prüfte einen frischen Mirror-Klon mit `--all` und `--redact=100`. Ergebnis: 35 Commits untersucht, `no leaks found`. Frühere lokale Demo-Passwörter bleiben in der Historie sichtbar. Der Scan garantiert keine vollständige Geheimnisfreiheit.
+- Ein eigener Schnellstart im frischen Klon wurde bereits erfolgreich durchgeführt. Ein unabhängiger Test durch eine kursfremde Person ist nicht belegt.
