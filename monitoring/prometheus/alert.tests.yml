@@ -1,0 +1,78 @@
+rule_files:
+  - alert.rules.yml
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{job="notenverwaltung",instance="web:8000"}'
+        values: '1+0x4 0+0x8 1+0x4'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: NotenverwaltungDown
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: NotenverwaltungDown
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: NotenverwaltungDown
+        exp_alerts:
+          - exp_labels:
+              job: notenverwaltung
+              instance: "web:8000"
+              severity: critical
+            exp_annotations:
+              summary: "Notenverwaltung ist nicht erreichbar"
+              description: "Prometheus konnte web:8000 seit mehr als 1 Minute nicht scrapen."
+      - eval_time: 3m30s
+        alertname: NotenverwaltungDown
+        exp_alerts: []
+
+  - interval: 15s
+    input_series:
+      - series: 'flask_http_request_total{status="200"}'
+        values: '0+9x24 226+10x24'
+      - series: 'flask_http_request_total{status="500"}'
+        values: '0+1x24 24+0x24'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HighErrorRate
+        exp_alerts: []
+      - eval_time: 5m15s
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Hohe 5xx-Fehlerrate bei der Notenverwaltung"
+              description: "Mehr als 5% der Anfragen in den letzten 5 Minuten schlugen mit 5xx fehl."
+      - eval_time: 12m
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  - interval: 15s
+    input_series:
+      - series: 'flask_http_request_duration_seconds_bucket{le="0.5"}'
+        values: '0+0x24 10+10x24'
+      - series: 'flask_http_request_duration_seconds_bucket{le="1"}'
+        values: '0+0x24 10+10x24'
+      - series: 'flask_http_request_duration_seconds_bucket{le="2"}'
+        values: '0+10x49'
+      - series: 'flask_http_request_duration_seconds_bucket{le="+Inf"}'
+        values: '0+10x49'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HighLatencyP95
+        exp_alerts: []
+      - eval_time: 5m15s
+        alertname: HighLatencyP95
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Hohe p95-Latenz bei der Notenverwaltung"
+              description: "Das 95. Perzentil der Antwortzeit liegt seit 5 Minuten über 1 Sekunde."
+      - eval_time: 12m
+        alertname: HighLatencyP95
+        exp_alerts: []

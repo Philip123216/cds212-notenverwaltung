@@ -122,3 +122,26 @@ Am 12. Dezember 2026 zeigte Render für den Merge von [PR #10](https://github.co
 - [CI-Lauf auf main](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50258823522) nach PR #16 erfolgreich.
 - Gitleaks v8.30.1 prüfte einen frischen Mirror-Klon mit `--all` und `--redact=100`. Ergebnis: 35 Commits untersucht, `no leaks found`. Frühere lokale Demo-Passwörter bleiben in der Historie sichtbar. Der Scan garantiert keine vollständige Geheimnisfreiheit.
 - Ein eigener Schnellstart im frischen Klon wurde bereits erfolgreich durchgeführt. Ein unabhängiger Test durch eine kursfremde Person ist nicht belegt.
+
+## Alarmtests am 31. Dezember 2026
+
+Die drei Prometheus-Alarmregeln wurden mit `promtool` und zehn
+Testfällen erfolgreich geprüft. Die Tests sind versioniert und
+in den verpflichtenden CI-Build-Job integriert.
+
+[Erfolgreicher CI-Lauf](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/52938190469)
+
+Zusätzlich wurde ein lokaler Ausfalltest mit Prometheus 2.55.1 in
+einer isolierten Docker-Umgebung durchgeführt. Der Web-Container
+wurde gestoppt und nach Auslösung des Alarms erneut gestartet.
+
+| Uhrzeit (MEZ) | up | NotenverwaltungDown |
+|---|---:|---|
+| 10:19:07 | 1 | inaktiv |
+| 10:19:39 | 0 | pending |
+| 10:20:37 | 0 | firing |
+| 10:21:06 | 1 | inaktiv |
+
+Die Zustände wurden über die Prometheus-API abgefragt.
+Der Test bestätigt die Alarmauslösung und die Erholung.
+Ein externer Benachrichtigungsversand wurde nicht getestet.

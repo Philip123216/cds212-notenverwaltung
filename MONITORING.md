@@ -86,3 +86,10 @@ Bei Pull Requests und Pushes auf `main` startet der [Workflow](.github/workflows
 - **Gate-Verhalten:** `exit-code: "1"` (Bricht den CI-Build hart ab, sobald behebbare hohe oder kritische Schwachstellen gefunden werden).
 - **Umgang mit `not fixed`-Funden:** Durch `ignore-unfixed: true` blockiert die Pipeline nicht an Lücken, für die vom Hersteller noch kein Patch existiert. Zur Prüfung dieser Funde ist ein separater Scan ohne den Filter nötig. Der grüne CI-Lauf belegt nur die gewählte Schwelle.
 - **Secret-Hygiene:** Reale Zugangsdaten ausschliesslich in der Laufzeitumgebung oder GitHub Secrets hinterlegen. Beide Compose-Varianten verlangen lokale Passwörter ohne Vorgabewerte. Historische Demo-Werte aus früheren Commits nicht wiederverwenden.
+
+
+### Automatisierte Alarmtests
+
+Die Datei `monitoring/prometheus/alert.tests.yml` prüft alle drei Alarmregeln mit simulierten Zeitreihen. Die Tests kontrollieren die Wartezeit bis zur Auslösung und die Aufhebung nach Erholung. Der lokale Test mit Prometheus 2.55.1 war am 31. Dezember 2026 erfolgreich.
+
+Die CI führt dieselben Tests vor dem Image-Build aus. Ein fehlgeschlagener Alarmtest blockiert den Merge. Die Tests simulieren Metriken und ersetzen keinen Ausfalltest eines laufenden Systems.
