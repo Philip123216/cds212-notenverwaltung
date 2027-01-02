@@ -1,6 +1,6 @@
 # Lokaler Betrieb
 
-Alle Befehle im Projektverzeichnis unter Bash ausführen. Docker muss laufen. Für die jeweilige Variante zusätzlich Docker Compose v2, Terraform ab 1.5 oder kind und kubectl installieren. Für HTTP-Prüfungen curl verwenden.
+Alle Befehle im Projektverzeichnis unter Bash ausführen. Docker muss laufen. Für die jeweilige Variante zusätzlich Docker Compose ab v2, Terraform ab 1.5 oder kind und kubectl installieren. Für HTTP-Prüfungen curl verwenden.
 
 ## Docker Compose mit PostgreSQL 16
 
@@ -59,10 +59,11 @@ Die erwartete Ausgabe ist `appuser`. Der Standard-Compose-Build vergibt den hier
 
 ## Terraform
 
-Die [Variablen](../terraform/variables.tf) steuern Name, Image, Tag, Host-Port und App-Version. Für einen isolierten Test die Standardwerte verwenden. Plan vor dem Bestätigen prüfen.
+Wer bereits im Unterordner `terraform/` ist, kann die [Kurzfassung](../terraform/README.md) verwenden. Die [Variablen](../terraform/variables.tf) steuern Name, Image, Tag, Host-Port und App-Version. Für einen isolierten Test die Standardwerte verwenden. Plan vor dem Bestätigen prüfen.
 
 ```bash
 terraform -chdir=terraform init
+terraform -chdir=terraform fmt -check
 terraform -chdir=terraform validate
 terraform -chdir=terraform plan
 terraform -chdir=terraform apply
@@ -99,5 +100,7 @@ for path in ("/health", "/ready"):
 ```
 
 Zwei Pods sollen `Running` und `1/1` bereit sein. Beide Aufrufe über den Service (80 → 8000) sollen HTTP 200 liefern. Bei `ImagePullBackOff` zuerst Namen, Tag und Image im richtigen Cluster prüfen. Der lokale In-Memory-Speicher ist pro Pod getrennt. Für den gemeinsamen persistenten Datenbestand den Compose-Stack verwenden.
+
+Die Liveness-Probe beginnt nach 5 Sekunden und läuft alle 10 Sekunden. Readiness beginnt nach 3 Sekunden und prüft alle 5 Sekunden. Beide erlauben pro Versuch 2 Sekunden und reagieren nach drei aufeinanderfolgenden Fehlschlägen. So kann Kubernetes einen Pod schneller aus dem Verkehr nehmen, als es den Container bei einem Prozessausfall neu startet. Bei einem Update darf ein zusätzlicher Pod starten, während beide bisherigen Replikate verfügbar bleiben (`maxSurge: 1`, `maxUnavailable: 0`). Dafür muss auf dem Knoten noch Platz sein. [Messung während des Rollouts](abnahme.md#rolling-update-im-kind-cluster).
 
 Nach einem neuen Build mit unverändertem Tag das Image erneut mit `kind load docker-image notenverwaltung:local --name notenverwaltung` laden. Bereits laufende Pods verwenden weiterhin ihr bisheriges Image. Zum Austausch `kubectl --context kind-notenverwaltung -n notenverwaltung rollout restart deployment/notenverwaltung` ausführen und den Rollout wie oben prüfen. Dabei gehen die im Arbeitsspeicher der ersetzten Pods gespeicherten Noten verloren.

@@ -6,7 +6,7 @@ Dieses Dokument beschreibt die Überwachung (Metriken, Dashboards, SLOs, Alarmie
 
 ## Lokaler Start
 
-Den normalen Compose-Stack und den Flask-Entwicklungsserver vorher stoppen. Docker Compose v2 benötigt freie Ports 8000, 9090 und 3000. Die Ports sind an 127.0.0.1 gebunden. Nur fiktive Daten verwenden. Zuerst die [lokalen Zugangsdaten einrichten](docs/lokal.md). Bei bestehenden Volumes vor dem Start die dort beschriebenen Hinweise beachten.
+Den normalen Compose-Stack und den Flask-Entwicklungsserver vorher stoppen. Docker Compose ab v2 benötigt freie Ports 8000, 9090 und 3000. Die Ports sind an 127.0.0.1 gebunden. Nur fiktive Daten verwenden. Zuerst die [lokalen Zugangsdaten einrichten](docs/lokal.md). Bei bestehenden Volumes vor dem Start die dort beschriebenen Hinweise beachten.
 
 ```bash
 docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml config --quiet
@@ -19,7 +19,7 @@ for i in {1..30}; do
 done
 ```
 
-Nach mindestens zwei Scrape-Intervallen in [Prometheus](http://localhost:9090/targets) den Job `notenverwaltung` prüfen. In [Grafana](http://localhost:3000/d/notenverwaltung-overview/) mit dem lokalen Admin-Konto anmelden. Der Benutzer ist `admin`, das Initialpasswort steht unter `GF_SECURITY_ADMIN_PASSWORD` in der lokalen `.env`. Bei einem bestehenden Volume gilt das dort bereits gesetzte Passwort. Die letzten fünf Minuten anzeigen. Die Request-Rate sollte sich ändern, die Fehlerrate darf bei 0 % bleiben. Bei ausbleibendem Verkehr ist der Quotient nicht definiert. Das Versionspanel zeigt das Label `version` der aktuellen Messung als Namen an. Zum Vergleich die Version von `/health` abrufen.
+Nach mindestens zwei Scrape-Intervallen in [Prometheus](http://localhost:9090/targets) den Job `notenverwaltung` prüfen. In [Grafana](http://localhost:3000/d/notenverwaltung-overview/) mit dem lokalen Admin-Konto anmelden. Der Benutzer ist `admin`, das Initialpasswort steht unter `GF_SECURITY_ADMIN_PASSWORD` in der lokalen `.env`. Bei einem bestehenden Volume gilt das dort bereits gesetzte Passwort. Die letzten fünf Minuten anzeigen. Die Request-Rate sollte sich ändern, die Fehlerrate darf bei 0 % bleiben. [Dashboard mit Testverkehr vom 17. Dezember](docs/nachweise/dashboard.png). Bei ausbleibendem Verkehr ist der Quotient nicht definiert. Das Versionspanel zeigt das Label `version` der aktuellen Messung als Namen an. Zum Vergleich die Version von `/health` abrufen.
 
 [Prometheus zeigt die Alarmzustände](http://localhost:9090/alerts). Ein externer Versand ist nicht eingerichtet. Mit `docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml stop` die Dienste stoppen.
 
@@ -55,10 +55,10 @@ Das Dashboard ist vollständig als JSON versioniert unter [`monitoring/grafana/d
 
 ## 3. Service Level Objectives (SLOs) & Error Budget
 
-Die Zielwerte gelten für 30 Tage. Der lokale Stack sammelt nur während des Betriebs Daten und konfiguriert keine 30-tägige Aufbewahrung. Den Zeitraum erst mit ausreichend langer, durchgehender Aufzeichnung bewerten.
+Die Zielwerte gelten für den lokalen Monitoring-Stack über 30 Tage. Sie sind Zielvorgaben. Ein durchgehender Messzeitraum ist bisher nicht belegt. Der lokale Stack sammelt nur während des Betriebs Daten und konfiguriert keine 30-tägige Aufbewahrung. Den Zeitraum erst mit ausreichend langer, durchgehender Aufzeichnung bewerten.
 
-- **HTTP-Erfolgsrate** Mindestens 99,9 % der erfassten Antworten haben keinen 5xx-Status. Bei 10 000 Antworten sind höchstens 10 Serverfehler zulässig. Ein Ausfall ohne Antworten ist separat über `up` zu prüfen. Ein fehlgeschlagener Scrape kann auch an der Verbindung liegen.
-- **Latenz** Mindestens 95 % der gemessenen Anfragen dauern unter 300 ms. Das Histogramm hat Grenzen bei 250 und 500 ms. Der Anteil bis 250 ms liefert eine konservative Untergrenze. Für eine direkte Auswertung bis einschliesslich 300 ms wäre ein zusätzlicher Bucket nötig.
+- **HTTP-Erfolgsrate** Mindestens 99,9 % der erfassten Antworten haben keinen 5xx-Status. Der Indikator ist der Anteil aller Antworten ohne 5xx an `flask_http_request_total`. Bei 10 000 Antworten sind 10 000 × (1 − 0,999) = 10 Serverfehler zulässig. Eingabefehler mit 4xx zählen dabei nicht als Serverfehler. Fehlgeschlagene Speicherungen fallen bei einer Notenverwaltung besonders ins Gewicht, einzelne vorübergehende Fehler bleiben im Lernbetrieb tolerierbar. Ein Ausfall ohne Antworten ist separat über `up` zu prüfen. Ein fehlgeschlagener Scrape kann auch an der Verbindung liegen.
+- **Latenz** Mindestens 95 % der gemessenen Anfragen dauern unter 300 ms. Bei 10 000 Anfragen dürfen 10 000 × (1 − 0,95) = 500 Anfragen mindestens 300 ms dauern. Die kurzen Lese- und Schreibvorgänge sollen interaktiv bleiben, einzelne langsamere Datenbankzugriffe sind vertretbar. Das Histogramm `flask_http_request_duration_seconds_bucket` hat Grenzen bei 250 und 500 ms. Die Zunahme des Buckets `le="0.25"` geteilt durch die Zunahme von `flask_http_request_duration_seconds_count` ergibt bei vorhandenem Verkehr eine konservative Untergrenze für den schnellen Anteil. Ein Wert unter 95 % beweist deshalb allein noch keine Zielverletzung. Für eine direkte Auswertung bis einschliesslich 300 ms wäre ein zusätzlicher Bucket nötig.
 
 Die kurzfristigen Alarmgrenzen in Abschnitt 4 dienen der Störungserkennung. Der Anteil der Fehler beschreibt keine erlaubte Ausfallzeit in Minuten.
 
@@ -70,13 +70,45 @@ Alle Alarme in [`monitoring/prometheus/alert.rules.yml`](monitoring/prometheus/a
 
 | Alarm | Bedingung | `for` | Severity | Runbook-Skizze (Erste Massnahmen) |
 |---|---|---|---|---|
-| `NotenverwaltungDown` | `up{job="notenverwaltung"} == 0` | `1m` | `critical` | 1. Container/Pod-Status prüfen (`docker ps` / `kubectl get pods`)<br>2. Logs auf Crash prüfen (`--previous`)<br>3. Dienst neustarten |
+| `NotenverwaltungDown` | `up{job="notenverwaltung"} == 0` | `1m` | `critical` | 1. Unter **Targets** den letzten Scrape-Fehler lesen.<br>2. Den Compose-Stack wie unten prüfen.<br>3. Nach der Korrektur `up = 1` und Alarmzustand kontrollieren. |
 | `HighErrorRate` | 5xx-Anteil $> 0.05$ (5 %) | `5m` | `warning` | 1. Logs nach `ERROR` filtern<br>2. DB-Erreichbarkeit über `/ready` prüfen<br>3. Bei defektem Release: Rollback einleiten |
 | `HighLatencyP95` | p95-Latenz $> 1\text{ s}$ | `5m` | `warning` | 1. Datenbank-Antwortzeiten prüfen<br>2. Traffic-Spitze im Request-Rate-Panel prüfen |
 
 Die Down-Regel toleriert mit einer Minute mehrere fehlgeschlagene Scrapes im Abstand von 15 Sekunden. Eine einzelne Antwort mit 5xx hat bei wenig Verkehr ein hohes Gewicht. Deshalb muss der Anteil im gleitenden Fünf-Minuten-Fenster fünf Minuten lang über 5 % liegen. Auch die p95-Regel verlangt eine anhaltende Überschreitung. Eine Sekunde liegt deutlich über dem Latenzziel von 300 ms. Die Regel erkennt damit starke Verzögerungen, aber nicht jede Verfehlung des Ziels.
 
 ---
+
+### Diagnose im lokalen Stack
+
+```bash
+docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml ps
+docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml logs --tail=40 web prometheus
+curl -i --max-time 5 http://127.0.0.1:8000/health
+curl -i --max-time 5 http://127.0.0.1:8000/ready
+```
+
+Logs nur lokal ansehen. `up = 1` bedeutet, dass Prometheus die Metriken abrufen kann. Wenn gleichzeitig `/ready` mit 503 antwortet, die Datenbank und die Verbindung der App prüfen. Ein Neustart der App allein behebt den Datenbankausfall nicht. Auf Render und im aktuellen kind-Setup läuft dieser lokale Prometheus-Stack nicht mit.
+
+### Ergänzende Alarmidee für ein fehlendes Scrape-Ziel
+
+Die aktive Down-Regel braucht eine vorhandene Zeitreihe mit Wert null. Fällt dagegen der komplette Job aus der Konfiguration, kann auch die Reihe selbst fehlen. Der folgende Entwurf aus der Monitoring-Aufgabe ist **nicht aktiviert**. Die drei aktiven Regeln bleiben in `alert.rules.yml`.
+
+```yaml
+- alert: NotenverwaltungTargetMissing
+  expr: absent(up{job="notenverwaltung"})
+  for: 2m
+  labels:
+    severity: warning
+  annotations:
+    summary: "Prometheus hat kein Ziel für die Notenverwaltung"
+    description: "Seit zwei Minuten fehlt die up-Zeitreihe des Jobs notenverwaltung."
+```
+
+Zwei Minuten entsprechen acht Scrape-Intervallen nach Beginn der erkannten Lücke. Das lässt Zeit für einen Konfigurationswechsel. Die Warnung weist auf eine Überwachungslücke hin. Die App kann weiterhin erreichbar sein.
+
+1. In Prometheus unter **Targets** und in der aktiven Konfiguration nach `notenverwaltung` suchen.
+2. `/health` und `/ready` direkt prüfen. Jobnamen, Adresse `web:8000` und gemountete Konfiguration abgleichen.
+3. Geänderte Konfiguration korrigieren und nach dem Laden `up{job="notenverwaltung"}` erneut prüfen. Bei Wert null die Down-Diagnose verwenden.
 
 ## 5. DevSecOps & Trivy-Sicherheitsgate
 

@@ -2,9 +2,33 @@
 
 Die Prüfungen beziehen sich auf den jeweils angegebenen Stand. Die [lokale Anleitung](lokal.md), das [Runbook](../DEPLOYMENT.md) und die [Monitoring-Anleitung](../MONITORING.md) enthalten die Befehle zur Wiederholung.
 
+## Betriebscheck
+
+Am 2. Januar 2027 hat Codex den Stand [`ba65037`](https://github.com/Philip123216/cds212-notenverwaltung/commit/ba65037) in einer isolierten Kopie geprüft. Die GitHub-Läufe und die lokalen Ergebnisse sind getrennt aufgeführt.
+
+| Prüfung | Ergebnis |
+|---|---|
+| [CI auf main nach PR #20](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/52941137775) | Ruff grün. [Python 3.11](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/52941137775/job/163907377658) und [3.12](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/52941137775/job/163907377369) bestanden je 18 Tests mit 93,12 % Abdeckung. |
+| [Build-Job](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/52941137775/job/163907610714) | Gitleaks meldete 40 geprüfte Commits ohne Treffer. Drei Alarmregeln und ihre Tests bestanden. Image-Build, gefilterter Trivy-Scan und Smoke-Test waren erfolgreich. |
+| Schnellstart mit Python 3.12.16 in einer frischen virtuellen Umgebung | `/health` und `/ready` antworteten mit 200. `/metrics` meldete `0.0.0-dev` wie `/health`. Zwei lokale Testnoten (5,5 mit 4 ECTS, 4,5 mit 6 ECTS) ergaben 4,9. Nach dem Löschen war die Liste leer. |
+| Lokaler Vergleich mit PostgreSQL 16.2 | Vor der Testergänzung 18 Tests mit 93,12 % Abdeckung. Mit [erweiterten Betriebsprüfungen](../tests/test_health.py) 18 Tests mit 95,24 %. Ohne Testdatenbank bestanden 17 Tests mit 82,54 %, ein Test wurde übersprungen. |
+| Öffentliche Demo | Nach dem Kaltstart lieferten die drei Endpunkte `ok`, `ready` und die Versionsmetrik `1.0.0`. Aus der Version allein lässt sich die Live-Commit-ID nicht ablesen. |
+
+Die ergänzten Tests prüfen bei einem simulierten Speicherausfall gleichzeitig `/ready` (503), `/health` (200) und `/metrics` (200). Ein separater Start mit leerer `DATABASE_URL` prüft den Versionswert und die für das Dashboard benötigten Zähler und Histogramm-Buckets. Der Durchlauf durch Codex ist kein Test durch eine kursfremde Person.
+
 ## Git und Merge-Sperre
 
 Bis einschliesslich [PR #15](https://github.com/Philip123216/cds212-notenverwaltung/pull/15) wurden 15 PRs gemergt. Die CI kam mit PR #4 hinzu. Fünf Beispiele mit Begründung, Selbstprüfung und erfolgreichem letztem PR-Lauf sind [#4](https://github.com/Philip123216/cds212-notenverwaltung/pull/4), [#6](https://github.com/Philip123216/cds212-notenverwaltung/pull/6), [#7](https://github.com/Philip123216/cds212-notenverwaltung/pull/7), [#8](https://github.com/Philip123216/cds212-notenverwaltung/pull/8) und [#9](https://github.com/Philip123216/cds212-notenverwaltung/pull/9). Die Beschreibungen dieser PRs wurden rückblickend ergänzt.
+
+Fünf weitere PRs enthalten die Selbstprüfung direkt in der Beschreibung. Die Links führen jeweils zum letzten erfolgreichen PR-Lauf. Bei PR #12 ist der Kontrollpunkt zur abschliessenden Diff- und CI-Prüfung im Text noch offen.
+
+| PR | Anlass | CI vor dem Merge |
+|---|---|---|
+| [#10](https://github.com/Philip123216/cds212-notenverwaltung/pull/10) | Projektabnahme, Architektur und korrigierte Betriebsanzeigen | [Lauf 16](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/48526961217) |
+| [#12](https://github.com/Philip123216/cds212-notenverwaltung/pull/12) | Kontrollierter Start und Rollback über einen PR | [Lauf 20](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50023945666) |
+| [#14](https://github.com/Philip123216/cds212-notenverwaltung/pull/14) | Namensraum beim Erststart und Grafana-Versionsanzeige | [Lauf 24](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50027441601) |
+| [#15](https://github.com/Philip123216/cds212-notenverwaltung/pull/15) | Ungültige JSON-Eingabe mit HTTP 400 ablehnen | [Lauf 27](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50028624641) |
+| [#16](https://github.com/Philip123216/cds212-notenverwaltung/pull/16) | Paralleler PostgreSQL-Start mit zwei Workern | [Lauf 29](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50258562822) |
 
 Am 17. Dezember 2026 bestätigte die GitHub-API für `main` die PR-Pflicht mit null vorgeschriebenen Fremdfreigaben. Der Schutz gilt auch für Administratoren. Force-Pushes und Löschen sind gesperrt. Erforderlich sind `Lint & Format (ruff)`, `Test (Python 3.11)`, `Test (Python 3.12)` und `Build image, Scan & Smoke-Test`.
 
@@ -31,7 +55,7 @@ Der [Scan im Build-Job](../.github/workflows/ci.yml) prüft `notenverwaltung:ci`
 
 | Lauf | Befund und Massnahme |
 |---|---|
-| [13.11.2026 · PR #9](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/43407053825/job/131823972862) | Debian-Paket `zlib1g` mit `CVE-2026-76844` und `CVE-2026-85091`. Beide HIGH, Fix verfügbar. Der Job brach ab. |
+| [13.11.2026 · PR #9](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/43407053825/job/131823972862) | Debian-Paket `zlib1g` mit `CVE-2026-76844` und `CVE-2026-85091`. Beide HIGH. Installiert war `1:1.3.dfsg+really1.3.1-1+b1`, korrigiert ab `1:1.3.dfsg+really1.3.1-1+deb13u1`. Der Job brach ab. |
 | [13.11.2026 · nach Korrektur](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/43407806083) | [Systempakete beim Image-Build aktualisiert](https://github.com/Philip123216/cds212-notenverwaltung/commit/88cbdd7e4b7e4e0dcaef638f3adfc1a1f786482f). Scan und Smoke-Test bestanden. |
 | [18.12.2026 · main](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/50253522769/job/154994629708) | Trivy 0.70.0 meldete für Debian 13.8 und die aufgeführten Python-Pakete jeweils 0 Treffer unter diesem Filter. Im Anschluss meldete der Smoke-Test `Health check passed!`. |
 
@@ -87,6 +111,8 @@ Am 17. Dezember wurde für [PR #14](https://github.com/Philip123216/cds212-noten
 
 ## Grafana am 17. Dezember
 
+[Originalaufnahme der vier Panels ohne Browserleiste](nachweise/dashboard.png)
+
 Das [versionierte Dashboard](../monitoring/grafana/dashboards/notenverwaltung-overview.json) zeigte unter Last eine wechselnde Request-Rate, 0 % 5xx-Antworten und eine p95-Latenz von ungefähr 5 bis 8 ms. Nach der Umstellung auf eine Instant-Abfrage zeigte auch das vierte Panel die Version `1.0.0`. Sie stimmte mit Prometheus und `/health` überein. Die Messungen stammen aus dem lokalen Monitoring-Stack.
 
 ## Lokale Prüfungen vom 10. Dezember 2026
@@ -125,8 +151,7 @@ Am 12. Dezember 2026 zeigte Render für den Merge von [PR #10](https://github.co
 
 ## Alarmtests am 31. Dezember 2026
 
-Die drei Prometheus-Alarmregeln wurden mit `promtool` und zehn
-Testfällen erfolgreich geprüft. Die Tests sind versioniert und
+Die drei Prometheus-Alarmregeln wurden mit `promtool` in [drei Szenarien mit insgesamt zehn Prüfzeitpunkten](../monitoring/prometheus/alert.tests.yml) erfolgreich geprüft. Die Tests sind versioniert und
 in den verpflichtenden CI-Build-Job integriert.
 
 [Erfolgreicher CI-Lauf](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/52938190469)
