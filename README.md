@@ -10,6 +10,10 @@ Das Projekt zeigt, wie eine Änderung vom Pull Request über die CI bis zum übe
 
 ## Schnellstart unter Linux oder WSL
 
+Für einen ersten Test ist kein Docker nötig. Wer die Noten über Neustarts hinweg behalten möchte, kann direkt [mit Docker Compose starten](#start-mit-postgresql). Beide Varianten brauchen Port 8000.
+
+### Ohne Datenbank
+
 Voraussetzungen sind Git, Python 3.12 mit venv, make, curl und ein freier Port 8000. Ohne `DATABASE_URL` bleiben die Daten nur bis zum Neustart im Arbeitsspeicher.
 
 ```bash
@@ -31,6 +35,21 @@ curl -fsS http://127.0.0.1:8000/metrics | grep notenverwaltung_info
 
 Die leere `DATABASE_URL` gilt nur für diesen Start und verhindert den Zugriff auf eine bereits konfigurierte Datenbank. `DEBUG_METRICS=1` aktiviert die Metriken beim automatischen Neuladen im Flask-Entwicklungsserver. Mit Strg+C stoppen. In der aktivierten Umgebung prüfen `make lint` und `make cov` den Stil und die Testabdeckung (mindestens 80 %).
 
+### Start mit PostgreSQL
+
+Für einen **frischen Klon mit neuen Volumes** werden Git, Bash, OpenSSL, Docker mit Compose ab v2 und curl ab 7.71 benötigt. Bei bestehenden Volumes zuerst die [Hinweise zu den Zugangsdaten](docs/lokal.md) lesen. Falls das Repository bereits geklont ist, im Projektverzeichnis mit `bash scripts/init-env.sh` beginnen. Den Entwicklungsserver vorher stoppen.
+
+```bash
+git clone https://github.com/Philip123216/cds212-notenverwaltung.git
+cd cds212-notenverwaltung
+bash scripts/init-env.sh
+docker compose config --quiet
+docker compose up -d --build
+curl --retry 15 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8000/ready
+```
+
+Erwartet wird `{"status":"ready"}`. Das Skript legt lokale Passwörter in `.env` an. Diese Datei privat halten. [Eine Testnote anlegen und die Persistenz prüfen](docs/lokal.md#standard-stack-starten). Zum Beenden `docker compose down` ohne `-v` verwenden. So bleibt das Datenvolume erhalten.
+
 ## Endpunkte
 
 | Methode | Pfad | Beschreibung |
@@ -44,7 +63,9 @@ Die leere `DATABASE_URL` gilt nur für diesen Start und verhindert den Zugriff a
 | `GET` | `/api/grades/gpa` | Gewichteten Gesamtschnitt berechnen |
 | `DELETE` | `/api/grades/<id>` | Noteneintrag löschen |
 
-## Betrieb und Dokumentation
+## Entwicklung und Betrieb
+
+Änderungen gehen über kurze Branches und Pull Requests nach `main`. Vor dem Merge den Diff prüfen, die Selbstprüfung im PR festhalten und alle vier Pflichtchecks abwarten. [Konfigurationsvariablen](DEPLOYMENT.md#c-konfigurationsvariablen-12-factor-iii) und [lokale Passwörter](docs/lokal.md#zugangsdaten-für-beide-compose-varianten) sind separat dokumentiert.
 
 Die folgenden Anleitungen starten jeweils im Projektverzeichnis. Flask, beide Compose-Varianten und Terraform belegen standardmässig denselben Host-Port 8000. Jeweils nur eine davon starten.
 
@@ -56,3 +77,7 @@ Die folgenden Anleitungen starten jeweils im Projektverzeichnis. Flask, beide Co
 - [Architekturentscheidungen](docs/adr/)
 - [Selbsteinschätzung](BEWERTUNG.md)
 - [Render-Konfiguration](render.yaml)
+
+## Rückblick
+
+Aufwendig war die Fehlersuche beim ersten Start mit PostgreSQL. Die CI war grün, aber mit einem leeren Volume versuchten beide Gunicorn-Worker gleichzeitig, die Tabelle anzulegen. Beim nächsten Projekt würde ich den Start mit leerer Datenbank und mehreren Workern von Anfang an in der CI testen.

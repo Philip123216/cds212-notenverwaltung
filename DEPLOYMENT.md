@@ -77,7 +77,7 @@ Die vier erforderlichen GitHub-Checks müssen vor dem Merge bestehen. **Auto-Dep
 
 ### Einmalige Einrichtung einer eigenen Instanz
 
-Bei einem eigenen Fork das eigene Repository verbinden, einen freien Dienstnamen wählen und die zugewiesene URL in Abschnitt E einsetzen.
+Im eigenen Fork unter **Actions** prüfen, ob der Workflow **CI** aktiv ist. Bei Bedarf aktivieren und über **Run workflow** für `main` starten. Erst wenn Ruff, beide Python-Jobs und der Image-Build erfolgreich sind, den Fork verbinden. Einen freien Dienstnamen wählen und die zugewiesene URL in Abschnitt E einsetzen.
 
 1. Auf [dashboard.render.com](https://dashboard.render.com) einloggen.
 2. Oben rechts auf **New +** $\to$ **Web Service** klicken.
@@ -112,7 +112,7 @@ curl -i --max-time 90 "$BASE_URL/ready"
 curl -fsS --max-time 90 "$BASE_URL/metrics" | grep notenverwaltung_info
 ```
 
-Erwartet werden HTTP 200 mit `status=ok` und `status=ready` sowie eine Versionsmetrik. Die konfigurierte Versionsnummer kann bei mehreren Deployments gleich sein. Schreibtests nur lokal mit fiktiven Daten ausführen.
+Erwartet werden HTTP 200 mit `status=ok` und `status=ready` sowie dieselbe Version in `/health` und `notenverwaltung_info`. Erscheint zunächst eine HTML-Ladeseite, nach dem Kaltstart erneut prüfen. Die konfigurierte Versionsnummer kann bei mehreren Deployments gleich sein. Schreibtests nur lokal mit fiktiven Daten ausführen.
 
 ## F. Rollback
 
@@ -154,6 +154,7 @@ Pull Request nach `main` eröffnen, Rücknahme begründen, Diff und CI prüfen u
 
 | Symptom | Ursache | Lösung |
 |---|---|---|
+| **Nach dem Merge bleibt die alte Revision live** | Der Lauf für `main` fehlt, läuft noch oder ist fehlgeschlagen. Nach einem Rollback kann Auto-Deploy deaktiviert sein. | In GitHub Actions den Lauf zum **Merge-Commit** prüfen. Bei Fehlern den betroffenen Job über einen PR korrigieren. Bei grüner CI in Render Repository, Branch `main`, **After CI Checks Pass** und **Events** prüfen. Dann Abschnitt E wiederholen. |
 | **Deploy hängt / „No open ports detected“** | Der Prozess startet nicht oder lauscht auf einem unerwarteten Port. | In den Logs den Start von Gunicorn auf `0.0.0.0:8000` prüfen. Einen abweichenden Startbefehl korrigieren und `PORT=8000` setzen. |
 | **Deploy bleibt unhealthy** | Prozess startet nicht oder falscher Prüfpfad. | Gunicorn-Logs, Port und Health Check Path `/health` kontrollieren. Abschnitt E wiederholen. |
 | **/health 200, /ready 503** | Speicher momentan nicht verfügbar. | Logs und DB-Status prüfen. Bei PostgreSQL Erreichbarkeit und Konfiguration von `DATABASE_URL` kontrollieren, ohne den Wert auszugeben. Nach Behebung erneut `/ready` bis HTTP 200 prüfen. Bei einer fehlerhaften Änderung Abschnitt F verwenden. |

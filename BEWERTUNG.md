@@ -1,10 +1,10 @@
 # Selbsteinschätzung – CDS212 Notenverwaltung
 
-Die Einschätzung berücksichtigt den [Stand nach PR #19](https://github.com/Philip123216/cds212-notenverwaltung/commit/1506934) und die abschliessende Dokumentation. Das [Abnahmeprotokoll](docs/abnahme.md) enthält die Messwerte, die Testbedingungen und die Grenzen der Nachweise.
+Grundlage sind die [CI nach PR #20](https://github.com/Philip123216/cds212-notenverwaltung/actions/runs/52941137775) und die [ergänzenden Prüfungen](docs/abnahme.md#betriebscheck). Das [Abnahmeprotokoll](docs/abnahme.md) enthält die Messwerte, die Testbedingungen und die Grenzen der Nachweise.
 
 | Kriterium | max | Selbsteinschätzung | Beleg (Datei, Link, Commit) |
 |---|---:|---:|---|
-| Git und Arbeitsweise | 12 | 10 | [GitHub Flow und Selbstprüfung](CONTRIBUTING.md), bis PR #19 insgesamt 19 gemergte PRs von September bis Dezember. [Beispiele und Branchschutz](docs/abnahme.md#git-und-merge-sperre). Die ersten drei PRs gingen der CI voraus. PR #10 bündelte mehrere Themen. |
+| Git und Arbeitsweise | 12 | 10 | [GitHub Flow und Selbstprüfung](CONTRIBUTING.md), bis PR #20 insgesamt 20 gemergte PRs von September bis Dezember. [Beispiele und Branchschutz](docs/abnahme.md#git-und-merge-sperre). Die ersten drei PRs gingen der CI voraus. PR #10 bündelte mehrere Themen. |
 | Containerisierung | 12 | 12 | [Mehrstufiges Image](Dockerfile) mit schlanker Laufzeit und `appuser`. [Compose](docker-compose.yml) startet die App nach dem PostgreSQL-Healthcheck. [Persistenztest](docs/abnahme.md#docker-und-postgresql) mit zwei Gunicorn-Workern, neu erstellten Containern und demselben Volume. |
 | CI-Pipeline | 14 | 14 | [Workflow](.github/workflows/ci.yml) mit Ruff, pip-Cache, paralleler Testmatrix, [80-%-Grenze](pyproject.toml), Build und Smoke-Test. [PR #15](https://github.com/Philip123216/cds212-notenverwaltung/pull/15) zeigt einen absichtlich vorangestellten Regressionstest. [Merge gesperrt und Fehler korrigiert](docs/abnahme.md#git-und-merge-sperre). Ergänzter PostgreSQL-Integrationstest für konkurrierende Initialisierung und gemeinsamen Datenbestand. |
 | CD und Deployment | 12 | 12 | [Render-Export](render.yaml), [öffentlicher Healthcheck](https://cds212-notenverwaltung.onrender.com/health) und [Runbook](DEPLOYMENT.md). [Praxistest](docs/abnahme.md#render-rollback) mit Auto-Deploy, Rollback und Rückkehr zu `350d9e0`. [Auto-Deploy nach erfolgreicher CI](docs/abnahme.md#cd-gate-und-secret-scan-am-31-dezember-2026). |
@@ -25,4 +25,4 @@ Als fachliche Vorlagen dienen die folgenden Stellen im FHGR-Kursrepository `cds-
 
 ## Einsatz von KI-Werkzeugen
 
-Ich habe Gemini (Google AI Studio) und ChatGPT für Erklärungen, Code- und Konfigurationsvorschläge, Fehlersuche und Formulierungen genutzt. ChatGPT mit Codex hat zusätzlich den Projektstand geprüft, Tests in einer isolierten Kopie ausgeführt und Änderungen an der Konfiguration, den Regressionstest samt Korrektur, Shell-Skripte, PR-Texte und diese Selbsteinschätzung vorbereitet. Die Skripte habe ich lokal ausgeführt. Die Deployments und den Rollback habe ich im Render-Dashboard kontrolliert.
+Ich habe Gemini (Google AI Studio) und ChatGPT für Erklärungen, Code- und Konfigurationsvorschläge, Fehlersuche und Formulierungen genutzt. ChatGPT mit Codex hat zusätzlich den Projektstand geprüft, Tests in einer isolierten Kopie ausgeführt und Änderungen an der Konfiguration, den Regressionstest samt Korrektur, Tests für die Betriebsendpunkte, Shell-Skripte, PR-Texte und diese Selbsteinschätzung vorbereitet. Für die abschliessende Dokumentation hat Codex die Messwerte ausgewertet und den Rückblick aus dem dokumentierten Projektverlauf formuliert. Die Skripte habe ich lokal ausgeführt. Die Deployments und den Rollback habe ich im Render-Dashboard kontrolliert.
